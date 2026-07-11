@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JMR 繁殖検診アプリ</title>
+<script>var INIT_DATA = {"examDate": "", "farmName": "", "tantou": "", "vwp1": 80, "vwpO": 60, "org": "NOSAI福島 白河家畜診療センター", "cows": [], "trend": {}};</script>
+<style>
+:root{
+  --pri:#1d4ed8;--pri2:#2563eb;--bg:#f1f5f9;--card:#fff;
+  --text:#1e293b;--sub:#64748b;--bd:#e2e8f0;
+  --g:#15803d;--y:#92400e;--o:#c2410c;--r:#b91c1c;
+  --gbg:#dcfce7;--ybg:#fef3c7;--obg:#ffedd5;--rbg:#fee2e2;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN',sans-serif;
+     background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:13px;}
+header{background:var(--pri);color:#fff;height:48px;padding:0 16px;display:flex;align-items:center;
+       justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 6px rgba(0,0,0,.25);}
+header h1{font-size:.95rem;font-weight:700;}
+.horg{font-size:.7rem;background:rgba(255,255,255,.18);padding:3px 10px;border-radius:20px;
+      max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ham{display:none;background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;padding:2px 6px;margin-right:4px;}
+.layout{display:flex;flex:1;}
+/* SIDEBAR */
+.sb{width:230px;background:#1e293b;color:#e2e8f0;display:flex;flex-direction:column;flex-shrink:0;min-height:calc(100vh - 48px);}
+.sb-sec{padding:10px 12px 4px;font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;font-weight:700;}
+.fl{flex:1;overflow-y:auto;padding:0 6px 6px;}
+.fi{display:flex;align-items:center;gap:7px;padding:8px 9px;border-radius:7px;cursor:pointer;transition:background .15s;margin-bottom:1px;}
+.fi:hover{background:rgba(255,255,255,.08);}
+.fi.act{background:var(--pri2);}
+.fi .fn{flex:1;min-width:0;}
+.fi .fnm{font-size:.82rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fi .fmeta{font-size:.68rem;color:#94a3b8;}
+.fi.act .fmeta{color:rgba(255,255,255,.7);}
+.fdel{background:none;border:none;color:#475569;cursor:pointer;font-size:.78rem;padding:2px 4px;border-radius:3px;opacity:0;transition:opacity .15s;}
+.fi:hover .fdel{opacity:1;}
+.fi:hover .fdel:hover{color:#f87171;}
+.sb-bot{padding:9px;border-top:1px solid #334155;display:flex;flex-direction:column;gap:6px;}
+.sb-bot input{width:100%;padding:7px 9px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:.8rem;outline:none;}
+.sb-bot input:focus{border-color:var(--pri2);}
+.sb-bot button{width:100%;padding:7px;border:none;border-radius:6px;background:var(--pri2);color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;}
+.sb-bot button:hover{background:var(--pri);}
+/* MAIN */
+.main{flex:1;overflow-y:auto;padding:14px 13px;}
+.nf{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:65vh;gap:10px;text-align:center;}
+.nf h2{font-size:1rem;} .nf p{font-size:.82rem;color:var(--sub);}
+.nf-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center;}
+.nf-row input{padding:9px 12px;border:1px solid var(--bd);border-radius:7px;font-size:.88rem;width:180px;outline:none;background:#fff;}
+.nf-row input:focus{border-color:var(--pri2);}
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:13px;border-bottom:2px solid var(--bd);}
+.tab{padding:7px 16px;border:none;background:none;font-size:.82rem;font-weight:600;
+     color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;}
+.tab.act{color:var(--pri2);border-bottom-color:var(--pri2);}
+/* FARM HEADER */
+.fhdr{background:var(--card);border-radius:9px;padding:12px 14px;margin-bottom:12px;
+      box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--bd);
+      display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;}
+.fhdr-info{display:flex;flex-wrap:wrap;gap:16px;}
+.finfo-item{display:flex;flex-direction:column;gap:1px;}
+.finfo-lbl{font-size:.68rem;color:var(--sub);font-weight:600;text-transform:uppercase;}
+.finfo-val{font-size:.88rem;font-weight:700;}
+/* SUMMARY */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:12px;
+    position:sticky;top:0;z-index:100;background:var(--bg);padding:8px 0 4px;margin-top:-4px;}
+.card{background:var(--card);border-radius:9px;padding:11px 13px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--bd);}
+.card .lbl{font-size:.69rem;color:var(--sub);margin-bottom:1px;}
+.card .val{font-size:1.5rem;font-weight:700;color:var(--pri2);line-height:1.1;}
+.card .unt{font-size:.69rem;color:var(--sub);margin-top:1px;}
+/* CTRL */
+.cbar{background:var(--card);border-radius:9px;padding:10px 13px;margin-bottom:11px;
+      box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.cg{display:flex;flex-direction:column;gap:2px;}
+.cg label{font-size:.68rem;color:var(--sub);font-weight:600;}
+input[type=date],input[type=number],input[type=text],select{
+  padding:5px 8px;border:1px solid var(--bd);border-radius:6px;font-size:.8rem;background:var(--bg);color:var(--text);outline:none;transition:border .15s;}
+input:focus,select:focus{border-color:var(--pri2);}
+.btn{padding:5px 11px;border:none;border-radius:6px;font-size:.78rem;font-weight:600;cursor:pointer;transition:background .15s;white-space:nowrap;}
+.bp{background:var(--pri2);color:#fff;} .bp:hover{background:var(--pri);}
+.bo{background:#fff;color:var(--pri2);border:1px solid var(--pri2);} .bo:hover{background:#eff6ff;}
+.bd2{background:#fee2e2;color:var(--r);border:1px solid #fca5a5;} .bd2:hover{background:#fecaca;}
+/* INPUT */
+.ipanel{background:var(--card);border-radius:9px;padding:12px 13px;margin-bottom:11px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--bd);}
+.sec-t{font-size:.84rem;font-weight:700;margin-bottom:7px;}
+.irow{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-end;margin-bottom:9px;}
+.csv-a{width:100%;height:76px;padding:7px;border:1px solid var(--bd);border-radius:6px;font-size:.75rem;font-family:monospace;resize:vertical;background:var(--bg);color:var(--text);}
+.hint{font-size:.67rem;color:var(--sub);margin-top:3px;line-height:1.5;}
+hr{border:none;border-top:1px solid var(--bd);margin:9px 0;}
+/* TABLE */
+.twrap{background:var(--card);border-radius:9px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--bd);margin-bottom:14px;}
+.thdr{padding:9px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);flex-wrap:wrap;gap:6px;}
+.fbts{display:flex;gap:4px;flex-wrap:wrap;}
+.fb{padding:3px 9px;border-radius:20px;font-size:.71rem;font-weight:600;border:none;cursor:pointer;transition:all .15s;}
+.fb-a{background:var(--pri2);color:#fff;} .fb-i{background:var(--bg);color:var(--sub);}
+table{width:100%;border-collapse:collapse;font-size:.76rem;}
+thead tr{background:#f8fafc;}
+th{padding:6px 8px;text-align:left;font-weight:600;font-size:.66rem;color:var(--sub);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;border-bottom:2px solid var(--bd);}
+thead th{position:sticky;top:0;background:#f8fafc;z-index:20;}
+td{padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:middle;}
+tr:last-child td{border-bottom:none;} tr:hover td{background:#f8fafc;}
+.badge{display:inline-block;padding:1px 7px;border-radius:20px;font-size:.68rem;font-weight:700;}
+.bgg{background:var(--gbg);color:var(--g);} .byy{background:var(--ybg);color:var(--y);}
+.boo{background:var(--obg);color:var(--o);} .brr{background:var(--rbg);color:var(--r);} .bxx{background:#f1f5f9;color:var(--sub);}
+.pbar-w{display:flex;align-items:center;gap:5px;}
+.pbar{height:4px;border-radius:2px;}
+.chip{font-size:.69rem;padding:1px 6px;border-radius:20px;font-weight:700;border:1px solid;}
+.c0{background:#f1f5f9;color:var(--sub);border-color:#e2e8f0;}
+.c1{background:#fef9c3;color:#854d0e;border-color:#fde68a;}
+.c2{background:var(--gbg);color:var(--g);border-color:#86efac;}
+.dx{background:none;border:none;cursor:pointer;color:#cbd5e1;font-size:.9rem;padding:2px 5px;border-radius:3px;}
+.dx:hover{color:var(--r);}
+input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--pri2);}
+.bulk-bar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#1e293b;color:#fff;border-radius:10px;padding:10px 16px;
+  display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(0,0,0,.3);
+  font-size:.8rem;z-index:500;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  transform:translateX(-50%) translateY(10px);}
+.bulk-bar.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
+.bulk-bar .cnt{font-weight:700;color:#93c5fd;}
+.bulk-btn{padding:5px 11px;border:none;border-radius:6px;font-size:.76rem;font-weight:700;cursor:pointer;}
+.bb-r{background:#ef4444;color:#fff;} .bb-r:hover{background:#dc2626;}
+.bb-y{background:#f59e0b;color:#fff;} .bb-y:hover{background:#d97706;}
+.bb-g{background:#10b981;color:#fff;} .bb-g:hover{background:#059669;}
+.bb-x{background:#475569;color:#fff;} .bb-x:hover{background:#334155;}
+.empty{text-align:center;padding:36px;color:var(--sub);}
+.hm{}
+/* TREND */
+.trend-panel{background:var(--card);border-radius:9px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--bd);}
+.ttbl{width:100%;border-collapse:collapse;font-size:.76rem;}
+.ttbl th{padding:5px 8px;text-align:center;font-size:.68rem;color:var(--sub);font-weight:600;border-bottom:1px solid var(--bd);}
+.ttbl td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--bd);}
+.ttbl tr:last-child td{border-bottom:none;}
+/* TOAST */
+.toast{position:fixed;bottom:14px;right:14px;background:#1e293b;color:#fff;padding:9px 14px;border-radius:8px;font-size:.78rem;
+       box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:0;transform:translateY(8px);transition:all .22s;pointer-events:none;z-index:999;}
+.toast.show{opacity:1;transform:translateY(0);}
+.undo-toast{position:fixed;bottom:14px;right:14px;background:#1e293b;color:#fff;padding:10px 14px;border-radius:8px;font-size:.78rem;
+            box-shadow:0 4px 12px rgba(0,0,0,.2);display:flex;align-items:center;gap:10px;
+            opacity:0;transform:translateY(8px);transition:all .22s;pointer-events:none;z-index:1000;}
+.undo-toast.show{opacity:1;transform:translateY(0);pointer-events:auto;}
+.undo-toast button{background:#3b82f6;color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:.76rem;font-weight:700;cursor:pointer;}
+.undo-toast button:hover{background:#2563eb;}
+/* MODAL */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:center;justify-content:center;}
+.ov.show{display:flex;}
+.modal{background:#fff;border-radius:11px;padding:20px;width:310px;max-width:92vw;box-shadow:0 8px 28px rgba(0,0,0,.18);}
+.modal h3{font-size:.9rem;font-weight:700;margin-bottom:10px;}
+.modal input{width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;font-size:.84rem;margin-bottom:9px;outline:none;}
+.modal input:focus{border-color:var(--pri2);}
+.mbtns{display:flex;gap:6px;justify-content:flex-end;}
+@media(max-width:720px){
+  .sb{position:fixed;left:-240px;top:48px;height:calc(100vh - 48px);z-index:150;transition:left .24s;}
+  .sb.open{left:0;}
+  .ham{display:block;}
+  .hm{display:none;}
+}
+.sh{cursor:pointer;user-select:none;white-space:nowrap;}
+.sh:hover{background:rgba(0,0,0,.06);}
+.si{font-size:.55rem;color:#64748b;margin-left:2px;vertical-align:middle;}
+</style>
+</head>
+<body>
+<div id="errbanner" style="display:none;background:#b91c1c;color:#fff;padding:8px 12px;font-size:.75rem;position:fixed;top:48px;left:0;right:0;z-index:500;word-break:break-all"></div>
+<div id="backupbanner" style="display:none;background:#b45309;color:#fff;padding:8px 12px;font-size:.75rem;position:fixed;top:48px;left:0;right:0;z-index:499"></div>
+<script>window.onerror=function(msg,src,line){var b=document.getElementById('errbanner');if(b){b.style.display='block';b.textContent='JSエラー: '+msg+' (行'+line+')';} return false;};</script>
+<header>
+  <div style="display:flex;align-items:center">
+    <button class="ham" id="ham" onclick="document.getElementById('sb').classList.toggle('open')">☰</button>
+    <h1>🐄 JMR 繁殖検診アプリ</h1>
+  </div>
+  <div class="horg" id="horg"></div>
+</header>
+<div class="layout">
+  <aside class="sb" id="sb">
+    <div class="sb-sec">農家一覧</div>
+    <div class="fl" id="fl"></div>
+    <div class="sb-bot">
+      <input id="sb-in" type="text" placeholder="農家名を入力..." maxlength="30" onkeydown="if(event.key==='Enter')addFarm('sb-in')">
+      <button id="sb-btn" onclick="addFarm('sb-in')">＋ 農家を追加</button>
+      <div style="display:flex;gap:6px">
+        <button style="flex:1;background:#334155" onclick="exportAllData()" title="全農家のデータをJSONで書き出し">📤 バックアップ</button>
+        <label style="flex:1;padding:7px;border-radius:6px;background:#334155;color:#e2e8f0;font-size:.8rem;font-weight:600;text-align:center;cursor:pointer" title="バックアップJSONから復元">📥 復元
+          <input type="file" accept=".json,application/json" style="display:none" onchange="handleImportData(this)">
+        </label>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="nf" id="nf">
+      <div style="font-size:2.8rem">🏡</div>
+      <h2>農家を追加してください</h2>
+      <p>農家ごとに牛群データを管理できます</p>
+      <div class="nf-row">
+        <input id="nf-in" type="text" placeholder="農家名を入力..." maxlength="30" onkeydown="if(event.key==='Enter')addFarm('nf-in')">
+        <button class="btn bp" id="nf-btn" onclick="addFarm('nf-in')" style="padding:8px 14px;font-size:.86rem">＋ 農家を追加</button>
+      </div>
+    </div>
+    <div id="fc" style="display:none">
+      <div class="fhdr">
+        <div class="fhdr-info">
+          <div class="finfo-item"><div class="finfo-lbl">農家名</div><div class="finfo-val" id="fi-owner"></div></div>
+          <div class="finfo-item"><div class="finfo-lbl">担当者</div><div class="finfo-val" id="fi-tantou"></div></div>
+          <div class="finfo-item"><div class="finfo-lbl">検診日</div><div class="finfo-val" id="fi-date"></div></div>
+          <div class="finfo-item"><div class="finfo-lbl">VWP 初産/経産</div><div class="finfo-val" id="fi-vwp"></div></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn bo" id="efarm" onclick="showModal()">✏️ 農家情報編集</button>
+          <button class="btn bo" id="newexam" onclick="startNewExam()" style="color:#0891b2;border-color:#0891b2">📋 新規検診を開始</button>
+          <button class="btn bo" id="resetbtn" onclick="resetData()" style="color:#7c3aed;border-color:#7c3aed">🔄 初期データに戻す</button>
+          <button class="btn bd2" id="clr" onclick="clrAll()">🗑 全頭削除</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab act" data-tab="list" onclick="switchTab('list')">📋 個体一覧</button>
+        <button class="tab" data-tab="input" onclick="switchTab('input')">➕ データ入力</button>
+        <button class="tab" data-tab="trend" onclick="switchTab('trend')">📈 JMR推移</button>
+        <button class="tab" data-tab="history" onclick="switchTab('history')">🗂 検診履歴</button>
+        <button class="tab" data-tab="nextedit" onclick="switchTab('nextedit')">📝 次回検診入力</button>
+        <button class="tab" data-tab="farm" onclick="switchTab('farm')">📊 農場データ</button>
+      </div>
+      <!-- TAB: LIST -->
+      <div id="tab-list">
+        <div class="sg">
+          <div class="card" style="border-color:#7c3aed;border-width:2px">
+            <div class="lbl" style="color:#7c3aed;font-weight:700">⭐ 淘汰除外 JMR</div>
+            <div class="val" id="s-njmr" style="color:#7c3aed">—</div>
+            <div class="unt">日（淘汰予定 <span id="s-cn">—</span>頭除く）</div>
+          </div>
+          <div class="card"><div class="lbl">牛群 JMR</div><div class="val" id="s-gjmr">—</div><div class="unt">日（全頭平均）</div></div>
+          <div class="card"><div class="lbl">登録頭数</div><div class="val" id="s-n">0</div><div class="unt">頭</div></div>
+          <div class="card"><div class="lbl">不受胎牛</div><div class="val" id="s-o">0</div><div class="unt">頭（<span id="s-op">—</span>）</div></div>
+          <div class="card"><div class="lbl">✅ 妊娠確認済</div><div class="val" id="s-p" style="color:var(--g)">0</div><div class="unt">頭</div></div>
+          <div class="card"><div class="lbl">🔴 緊急（60日超）</div><div class="val" id="s-em" style="color:var(--r)">0</div><div class="unt">頭</div></div>
+          <div class="card" style="border-left:3px solid #0891b2"><div class="lbl" style="color:#0891b2">🔬 妊娠鑑定可能</div><div class="val" id="s-preg-ok" style="color:#0891b2">—</div><div class="unt">頭（AI後35日以上）</div></div>
+          <div class="card" style="border-left:3px solid #7c3aed"><div class="lbl" style="color:#7c3aed">📋 カルテ作成可能</div><div class="val" id="s-carte" style="color:#7c3aed">—</div><div class="unt">頭（分娩後40日以上）</div></div>
+        </div>
+        <div class="cbar">
+          <div class="cg"><label>📅 検診日</label><input type="date" id="exam" onchange="recalc()"></div>
+          <div class="cg"><label>VWP 初産（日）</label><input type="number" id="vwph" onchange="recalc()" value="80" min="0" max="365" style="width:65px"></div>
+          <div class="cg"><label>VWP 経産（日）</label><input type="number" id="vwpc" onchange="recalc()" value="60" min="0" max="365" style="width:65px"></div>
+          <div class="cg"><label>並べ替え</label>
+            <select id="srt" onchange="setSortFromDropdown(this.value)">
+              <option value="pen-d">ペナルティー降順</option>
+              <option value="pen-a">ペナルティー昇順</option>
+              <option value="dim-d">搾乳日数降順</option>
+              <option value="id-a">識別番号順</option>
+              <option value="cow-a">牛コード順</option>
+              <option value="preg-a" selected>妊娠鑑定順（0→1→2）</option>
+            </select>
+          </div>
+          <div class="cg"><label>🔍 識別番号 / 共済番号</label><input type="text" id="cow-search" placeholder="部分一致で絞込" oninput="cowSearch=this.value;renderTbl()" style="width:140px"></div>
+          <div class="cg"><label>📅 次回検診予定日</label><input type="date" id="next-exam" onchange="recalc()"></div>
+          <button class="btn bo" id="rcalc" onclick="recalc()">🔄 再計算</button>
+        </div>
+        <div class="twrap">
+          <div class="thdr">
+            <div style="font-size:.84rem;font-weight:700">🐮 個体一覧</div>
+            <div class="fbts">
+              <button class="fb fb-a" data-f="all" onclick="setFilter('all')">全頭</button>
+              <button class="fb fb-i" data-f="g" onclick="setFilter('g')">🟢 待機中</button>
+              <button class="fb fb-i" data-f="y" onclick="setFilter('y')">🟡 軽度</button>
+              <button class="fb fb-i" data-f="o" onclick="setFilter('o')">🟠 注意</button>
+              <button class="fb fb-i" data-f="r" onclick="setFilter('r')">🔴 緊急</button>
+              <button class="fb fb-i" data-f="p2" onclick="setFilter('p2')">✅ 2:妊娠</button>
+              <button class="fb fb-i" data-f="p0" onclick="setFilter('p0')">🔴 0:不妊</button>
+              <button class="fb fb-i" data-f="p1" onclick="setFilter('p1')">🟡 1:不明</button>
+              <button class="fb fb-i" data-f="c" onclick="setFilter('c')">★ 淘汰予定</button>
+              <button class="fb fb-i" data-f="preg-ok" onclick="setFilter('preg-ok')" id="fb-preg-ok" title="次回検診予定日を入力してください">🔬 妊娠鑑定可</button>
+              <button class="fb fb-i" data-f="carte" onclick="setFilter('carte')" id="fb-carte" title="次回検診予定日を入力してください">📋 カルテ可</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 320px)">
+            <table>
+              <thead><tr>
+                <th style="width:28px;text-align:center"><input type="checkbox" id="chk-all" onclick="toggleAllChk(this)" title="全選択"></th>
+                <th class="sh" data-sort="memo" onclick="sortBy('memo')">備考<span class="si"></span></th>
+                <th class="sh hm" data-sort="cowcode" onclick="sortBy('cowcode')">牛コード<span class="si"></span></th>
+                <th class="sh" data-sort="code" onclick="sortBy('code')">識別番号<span class="si"></span></th>
+                <th class="sh hm" data-sort="idno" onclick="sortBy('idno')">共済番号<span class="si"></span></th>
+                <th class="sh" data-sort="par" onclick="sortBy('par')">産次<span class="si"></span></th>
+                <th class="hm">淘汰</th>
+                <th class="sh" data-sort="calv" onclick="sortBy('calv')">分娩日<span class="si"></span></th>
+                <th class="sh" data-sort="ai1" onclick="sortBy('ai1')">初回授精日<span class="si"></span></th>
+                <th class="sh" data-sort="aiL" onclick="sortBy('aiL')">最終授精日<span class="si"></span></th>
+                <th class="sh" data-sort="aiN" onclick="sortBy('aiN')">授精回数<span class="si"></span></th>
+                <th class="sh" data-sort="dryOff" onclick="sortBy('dryOff')">乾乳予定日<span class="si"></span></th>
+                <th class="sh" data-sort="expCalv" onclick="sortBy('expCalv')">分娩予定日<span class="si"></span></th>
+                <th class="sh" data-sort="preg" onclick="sortBy('preg')">妊娠鑑定<span class="si"></span></th>
+                <th class="sh" data-sort="dim" onclick="sortBy('dim')">搾乳日数<span class="si"></span></th>
+                <th class="sh" data-sort="vwpE" onclick="sortBy('vwpE')">VWP経過<span class="si"></span></th>
+                <th class="sh" data-sort="pen" onclick="sortBy('pen')">ペナルティ<span class="si"></span></th>
+                <th class="sh hm" data-sort="bcs" onclick="sortBy('bcs')">BCS<span class="si"></span></th>
+                <th></th>
+              </tr></thead>
+              <tbody id="tb"></tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /tab-list -->
+      <!-- TAB: INPUT -->
+      <div id="tab-input" style="display:none">
+        <div class="ipanel">
+          <div class="sec-t">➕ 個体データ手動入力</div>
+          <div class="irow">
+            <div class="cg"><label>牛コード</label><input type="text" id="i-cowcode" placeholder="001" style="width:60px"></div>
+            <div class="cg"><label>識別番号 *</label><input type="text" id="i-code" placeholder="12345" style="width:78px"></div>
+            <div class="cg"><label>共済番号</label><input type="text" id="i-idno" placeholder="0001" style="width:78px"></div>
+            <div class="cg"><label>産次</label>
+              <select id="i-par" style="width:70px">
+                <option value="1">初産</option><option value="2" selected>2産</option>
+                <option value="3">3産</option><option value="4">4産</option><option value="5">5産以上</option>
+              </select>
+            </div>
+            <div class="cg"><label>分娩日 *</label><input type="date" id="i-calv"></div>
+            <div class="cg"><label>初回授精日</label><input type="date" id="i-ai1"></div>
+            <div class="cg"><label>最終授精日</label><input type="date" id="i-aiL"></div>
+            <div class="cg"><label>授精回数</label><input type="number" id="i-aiN" value="0" min="0" style="width:52px"></div>
+            <div class="cg"><label>妊娠鑑定</label>
+              <select id="i-preg" style="width:82px">
+                <option value="0">0：不妊</option><option value="1">1：不明</option><option value="2">2：妊娠</option>
+              </select>
+            </div>
+            <div class="cg"><label>淘汰予定</label>
+              <select id="i-cull" style="width:68px"><option value="">なし</option><option value="*">あり(★)</option></select>
+            </div>
+            <div class="cg"><label>BCS</label><input type="number" id="i-bcs" step="0.25" min="1" max="5" placeholder="2.75" style="width:65px"></div>
+            <div class="cg"><label>備考メモ</label><input type="text" id="i-memo" placeholder="蹄病など" style="width:110px"></div>
+            <button class="btn bp" id="addcow" onclick="addCow()">追加</button>
+          </div>
+          <hr>
+          <div class="sec-t" style="font-size:.77rem">📋 CSVインポート（1行1頭）</div>
+          <div class="hint" style="margin-bottom:5px">書式: 識別番号, 共済番号, 産次, 分娩日(YYYY-MM-DD), 初回授精日, 最終授精日, 授精回数, 妊娠鑑定(0/1/2), 淘汰予定(*/空), BCS, 備考メモ</div>
+          <textarea class="csv-a" id="csv-in" placeholder="12345,0001,2,2025-04-01,,,,0,,,"></textarea>
+          <button class="btn bo" id="csvbtn" onclick="importCSV()" style="margin-top:7px">📥 CSVを取り込む</button>
+          <hr style="margin:14px 0 10px">
+          <div class="sec-t" style="font-size:.77rem">📊 JMR Excelファイルを読み込む（.xls / .xlsx）</div>
+          <div class="hint" style="margin-bottom:8px">検診Excelから農家情報・全頭データを一括取り込みできます。現在のデータは履歴に保存されます。<br>※ 初回のみインターネット接続が必要です。</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label class="btn bo" style="cursor:pointer;font-size:.82rem;padding:6px 12px">
+              📂 Excelファイルを選択
+              <input type="file" id="xl-file" accept=".xls,.xlsx" style="display:none" onchange="handleExcelFile(this)">
+            </label>
+            <span id="xl-fname" style="font-size:.78rem;color:var(--sub)">ファイルが選択されていません</span>
+          </div>
+          <div id="xl-loading" style="font-size:.78rem;color:var(--pri2);margin-top:6px;display:none">⏳ 読み込み中...</div>
+        </div>
+      </div>
+      <!-- TAB: TREND -->
+      <div id="tab-trend" style="display:none">
+        <div class="trend-panel">
+          <div style="font-size:.86rem;font-weight:700;margin-bottom:12px">📈 JMR月別推移</div>
+          <div style="overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 320px)">
+            <table class="ttbl">
+              <thead><tr>
+                <th style="text-align:left">年</th>
+                <th>1月</th><th>2月</th><th>3月</th><th>4月</th><th>5月</th><th>6月</th>
+                <th>7月</th><th>8月</th><th>9月</th><th>10月</th><th>11月</th><th>12月</th>
+              </tr></thead>
+              <tbody id="trend-tb"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- TAB: HISTORY -->
+      <div id="tab-history" style="display:none">
+        <div class="trend-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <div style="font-size:.86rem;font-weight:700">🗂 検診履歴</div>
+            <div style="font-size:.74rem;color:var(--sub)">過去の検診データを保存・復元できます</div>
+          </div>
+          <div id="hist-cur" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:.8rem">
+            <div style="font-weight:700;color:var(--pri2);margin-bottom:4px">📌 現在の検診データ</div>
+            <div id="hist-cur-info" style="color:var(--text)"></div>
+          </div>
+          <div id="hist-list" style="display:flex;flex-direction:column;gap:8px">
+            <div style="text-align:center;padding:20px;color:var(--sub);font-size:.8rem">保存された過去の検診はありません</div>
+          </div>
+        </div>
+      </div>
+      <!-- TAB: NEXTEDIT -->
+      <div id="tab-nextedit" style="display:none">
+        <div style="padding:4px 0 16px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
+            <div style="font-size:.86rem;font-weight:700">📝 次回検診入力</div>
+            <div style="font-size:.78rem;color:var(--sub)">検診日: <strong id="ne-examdate">—</strong></div>
+            <button class="btn" id="ne-cull-btn" style="margin-left:auto;background:#fef2f2;color:var(--r);border:1px solid #fca5a5;font-size:.76rem;padding:5px 10px;display:none" onclick="bulkDeleteCulled()">★ 淘汰予定を全削除（<span id="ne-cullcnt">0</span>頭）</button>
+          </div>
+          <div style="font-size:.75rem;color:var(--sub);margin-bottom:10px;line-height:1.6;padding:8px 10px;background:#f8fafc;border-radius:6px;border:1px solid var(--bd)">
+            💡 妊娠確認済（2:妊娠）の牛は<strong>「🐄 出産記録」</strong>で産次更新・AI情報リセット。不明（1:不明）の牛は<strong>「✅/❌」</strong>で鑑定結果を即更新。授精情報の変更は<strong>「✏️ 編集」</strong>から。
+          </div>
+          <div style="overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 400px)">
+            <table class="ttbl" style="min-width:700px">
+              <thead><tr>
+                <th>牛コード</th>
+                <th style="text-align:left">識別番号</th>
+                <th>共済番号</th>
+                <th>産次</th>
+                <th>★</th>
+                <th>妊娠鑑定</th>
+                <th>分娩日</th>
+                <th>DIM</th>
+                <th>最終AI日</th>
+                <th>AI回数</th>
+                <th>アクション</th>
+              </tr></thead>
+              <tbody id="ne-tb"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:16px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px">
+            <div style="font-size:.82rem;font-weight:700;color:#15803d;margin-bottom:8px">🐄 未経産牛（初産）を新規登録</div>
+            <div class="irow" style="flex-wrap:wrap;gap:6px;align-items:flex-end">
+              <div class="cg"><label>牛コード</label><input type="text" id="ne-h-cowcode" placeholder="001" style="width:55px"></div>
+              <div class="cg"><label>識別番号 *</label><input type="text" id="ne-h-code" placeholder="28001" style="width:76px" onkeydown="if(event.key==='Enter')addHeiferToNextEdit()"></div>
+              <div class="cg"><label>共済番号</label><input type="text" id="ne-h-idno" placeholder="0501" style="width:68px"></div>
+              <div class="cg"><label>分娩日 *</label><input type="date" id="ne-h-calv"></div>
+              <div class="cg"><label>BCS</label><input type="number" id="ne-h-bcs" step="0.25" min="1" max="5" style="width:58px"></div>
+              <div class="cg"><label>備考</label><input type="text" id="ne-h-memo" style="width:90px"></div>
+              <button class="btn bp" onclick="addHeiferToNextEdit()">＋ 初産牛を追加</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- TAB: FARM DATA -->
+      <div id="tab-farm" style="display:none">
+        <div style="padding:4px 0 16px">
+          <!-- 繁殖成績 自動計算 -->
+          <div style="margin-bottom:16px">
+            <div style="font-size:.82rem;font-weight:700;margin-bottom:8px">🐄 繁殖成績（牛データより自動計算）</div>
+            <div id="farm-repro-grid"></div>
+          </div>
+          <!-- 乳質データ -->
+          <div style="margin-bottom:14px;padding:12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px">
+            <div style="font-size:.82rem;font-weight:700;color:#0369a1;margin-bottom:10px">🥛 乳質データ</div>
+            <div class="irow" style="flex-wrap:wrap;gap:6px;align-items:flex-end">
+              <div class="cg"><label>採取月日</label><input type="date" id="fd-sample-date" style="width:130px"></div>
+              <div class="cg"><label>搾乳頭数</label><input type="number" id="fd-milk-cows" min="0" style="width:62px"></div>
+              <div class="cg"><label>総乳量(kg)</label><input type="number" id="fd-total-milk" min="0" style="width:72px"></div>
+              <div class="cg"><label>平均乳量(kg)</label><input type="number" id="fd-avg-milk" step="0.1" min="0" style="width:62px"></div>
+              <div class="cg"><label>乳脂肪(%)</label><input type="number" id="fd-fat" step="0.01" min="0" style="width:62px"></div>
+              <div class="cg"><label>乳蛋白質(%)</label><input type="number" id="fd-protein" step="0.01" min="0" style="width:62px"></div>
+              <div class="cg"><label>乳糖(%)</label><input type="number" id="fd-lactose" step="0.01" min="0" style="width:62px"></div>
+              <div class="cg"><label>無脂固形分(%)</label><input type="number" id="fd-snf" step="0.01" min="0" style="width:62px"></div>
+              <div class="cg"><label>体細胞(万/mL)</label><input type="number" id="fd-scc" step="0.1" min="0" style="width:62px"></div>
+              <div class="cg"><label>MUN</label><input type="number" id="fd-mun" step="0.1" min="0" style="width:56px"></div>
+            </div>
+          </div>
+          <!-- 淘汰理由 月別入力 -->
+          <div style="padding:12px;background:#fefce8;border:1px solid #fde68a;border-radius:8px;margin-bottom:14px">
+            <div style="font-size:.82rem;font-weight:700;color:#92400e;margin-bottom:4px">📋 月別淘汰頭数</div>
+            <div style="font-size:.74rem;color:var(--sub);margin-bottom:8px">★現在の淘汰予定（牛データより）: <strong id="fd-cull-auto">—</strong>頭</div>
+            <div id="cull-monthly-grid" style="overflow-x:auto;margin-bottom:8px"></div>
+            <button class="btn" style="font-size:.78rem;padding:5px 14px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer" onclick="saveCullMonthly()">💾 月別淘汰データを保存</button>
+          </div>
+          <button class="btn bp" style="font-size:.82rem" onclick="saveFarmData()">💾 乳質データを保存</button>
+          <div id="farm-charts" style="margin-top:20px;display:none">
+  <div style="font-size:.82rem;font-weight:700;margin-bottom:12px">📊 グラフ</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+      <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🎯 繁殖KPI達成率</div>
+      <canvas id="chart-repro"></canvas>
+    </div>
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+      <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🐄 妊娠状況</div>
+      <canvas id="chart-preg-status"></canvas>
+    </div>
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+      <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">📅 産歴別頭数</div>
+      <canvas id="chart-parity"></canvas>
+    </div>
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+      <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">📈 搾乳日数別妊娠状況</div>
+      <canvas id="chart-dim"></canvas>
+    </div>
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+      <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🥛 乳質成分</div>
+      <canvas id="chart-milk"></canvas>
+    </div>
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+      <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🗑 淘汰理由別頭数（年度累計）</div>
+      <canvas id="chart-cull"></canvas>
+    </div>
+  </div>
+  <!-- 時系列グラフ -->
+  <div id="farm-ts-charts" style="display:none">
+    <div style="font-size:.82rem;font-weight:700;margin:18px 0 10px;border-top:1px solid var(--bd);padding-top:14px">📈 時系列グラフ（検診履歴より）</div>
+    <div style="display:grid;grid-template-columns:1fr;gap:14px">
+      <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+        <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🥛 乳質推移</div>
+        <canvas id="chart-ts-milk"></canvas>
+      </div>
+      <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+        <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🎯 繁殖成績推移</div>
+        <canvas id="chart-ts-repro"></canvas>
+      </div>
+      <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px">
+        <div style="font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:6px">🗑 淘汰理由別推移（過去12ヶ月）</div>
+        <canvas id="chart-ts-cull"></canvas>
+        <div id="farm-ts-cull-table" style="margin-top:12px;overflow-x:auto"></div>
+      </div>
+    </div>
+  </div>
+</div>
+        </div>
+      </div>
+    </div><!-- /fc -->
+  </main>
+</div>
+<div class="ov" id="ov">
+  <div class="modal">
+    <h3>✏️ 農家情報編集</h3>
+    <div class="cg" style="margin-bottom:8px"><label>農家名</label><input type="text" id="edt-name" onkeydown="if(event.key==='Enter')saveEdit()" maxlength="30"></div>
+    <div class="cg" style="margin-bottom:8px"><label>担当者名</label><input type="text" id="edt-tantou" maxlength="20"></div>
+    <div class="mbtns">
+      <button class="btn bo" id="ecancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn bp" id="esave" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov-newexam">
+  <div class="modal">
+    <h3>📋 新規検診を開始</h3>
+    <p style="font-size:.78rem;color:var(--sub);margin-bottom:10px" id="newexam-info">現在のデータを履歴に保存して、新しい検診データを入力できます。</p>
+    <div class="cg" style="margin-bottom:10px">
+      <label>新しい検診日</label>
+      <input type="date" id="newexam-date" style="width:100%">
+    </div>
+    <div class="mbtns">
+      <button class="btn bo" onclick="document.getElementById('ov-newexam').classList.remove('show')">キャンセル</button>
+      <button class="btn bp" onclick="confirmNewExam()">開始する</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov-confirm">
+  <div class="modal">
+    <h3 id="cfm-title">確認</h3>
+    <p id="cfm-msg" style="font-size:.82rem;color:var(--sub);margin-bottom:14px;line-height:1.6"></p>
+    <div class="mbtns">
+      <button class="btn bo" onclick="gel('ov-confirm').classList.remove('show')">キャンセル</button>
+      <button class="btn bp" id="cfm-ok">実行</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov-calv">
+  <div class="modal">
+    <h3>🐄 出産を記録</h3>
+    <p id="calv-info" style="font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:6px"></p>
+    <p style="font-size:.74rem;color:var(--sub);margin-bottom:12px;line-height:1.6">出産を記録すると、産次が＋1、授精情報がリセット、妊娠鑑定が「0:不妊」に更新されます。</p>
+    <div class="cg" style="margin-bottom:12px">
+      <label>新しい分娩日 *</label>
+      <input type="date" id="calv-date" style="width:100%" onkeydown="if(event.key==='Enter')saveCalvModal()">
+    </div>
+    <div class="mbtns">
+      <button class="btn bo" onclick="gel('ov-calv').classList.remove('show')">キャンセル</button>
+      <button class="btn bp" onclick="saveCalvModal()">🐄 出産を記録する</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov-cowedit">
+  <div class="modal">
+    <h3>✏️ 授精・鑑定データ更新</h3>
+    <p id="ce-code" style="font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:10px"></p>
+    <div class="cg" style="margin-bottom:8px">
+      <label>最終AI日</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="date" id="ce-aiL" style="flex:1">
+        <button class="btn" type="button" style="font-size:.72rem;padding:3px 8px;color:var(--r);border-color:#fca5a5;white-space:nowrap" onclick="gel('ce-aiL').value=''">✕ クリア</button>
+      </div>
+    </div>
+    <div class="cg" style="margin-bottom:8px"><label>授精回数（累計）</label><input type="number" id="ce-aiN" min="0" style="width:80px"></div>
+    <div class="cg" style="margin-bottom:8px">
+      <label>妊娠鑑定</label>
+      <select id="ce-preg" style="width:100%">
+        <option value="0">0：不妊</option>
+        <option value="1">1：不明</option>
+        <option value="2">2：妊娠</option>
+      </select>
+    </div>
+    <div class="cg" style="margin-bottom:8px"><label>BCS</label><input type="number" id="ce-bcs" step="0.25" min="1" max="5" placeholder="2.75" style="width:80px"></div>
+    <div class="cg" style="margin-bottom:12px"><label>備考メモ</label><input type="text" id="ce-memo" style="width:100%" onkeydown="if(event.key==='Enter')saveCowEditModal()"></div>
+    <div class="mbtns">
+      <button class="btn bo" onclick="gel('ov-cowedit').classList.remove('show')">キャンセル</button>
+      <button class="btn bp" onclick="saveCowEditModal()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="bulk-bar" id="bulk-bar">
+  <span class="cnt" id="bulk-cnt">0頭</span>選択中
+  <button class="bulk-btn bb-y" onclick="bulkSetCull(true)">★ 淘汰予定に</button>
+  <button class="bulk-btn bb-g" onclick="bulkSetCull(false)">淘汰解除</button>
+  <button class="bulk-btn bb-r" onclick="bulkDelete()">🗑 削除</button>
+  <button class="bulk-btn bb-x" onclick="clearSelection()">✕ 解除</button>
+</div>
+<div class="undo-toast" id="undo-toast">
+  <span id="undo-msg"></span>
+  <button onclick="undoDelete()">↩️ 元に戻す</button>
+</div>
+
+<script>
+var farms = {}, curId = null, flts = new Set(['all']), curTab = 'list';
+var sortKey = 'preg', sortAsc = true;
+var _charts = {};
+var cowSearch = '';
+var selectedCodes = new Set();
+var nextExamDate = '';
+var _delCow = null, _delFarmId = null, _undoTimer = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSt();
+  if (Object.keys(farms).length === 0) {
+    if (INIT_DATA.cows && INIT_DATA.cows.length) {
+      var id = uid();
+      farms[id] = mkFarm(INIT_DATA);
+      saveSt(); renderSB(); selectFarm(id);
+    } else {
+      document.getElementById('horg').textContent = INIT_DATA.org || '';
+      renderSB(); showNF();
+    }
+  } else {
+    document.getElementById('horg').textContent = INIT_DATA.org;
+    renderSB();
+    // 既存データがある場合、最初の農家を自動選択（curIdをセット）
+    var ids = Object.keys(farms);
+    if (ids.length > 0) selectFarm(ids[0]);
+    else showNF();
+  }
+
+  // ─ sidebar add
+  // ─ nf add
+  // ─ controls
+  // filters/tabs: onclick属性で処理済み
+  // ─ 削除ボタン: event delegation (closest)
+  gel('tb').addEventListener('click', function(e) {
+    var btn = e.target.closest ? e.target.closest('.dx') : null;
+    if (!btn) { var t=e.target; while(t&&t!==this){if(t.className&&t.className.indexOf('dx')>=0){btn=t;break;} t=t.parentNode;} }
+    if (!btn) return;
+    var code = btn.getAttribute('data-c');
+    if (!code) return;
+    var _code=code;
+    showConfirm('🗑 削除', _code+' を削除しますか？', '削除する', function(){
+      var cs=farms[curId].cows, res=[], removed=null;
+      for(var i=0;i<cs.length;i++){ if(cs[i].code===_code) removed=cs[i]; else res.push(cs[i]); }
+      farms[curId].cows=res; _delCow=removed; _delFarmId=curId;
+      recalc(); showUndoToast('🗑 '+_code+' を削除しました');
+    });
+  });
+  // ─ hamburger
+  document.addEventListener('click', function(e){
+    var sb=gel('sb');
+    if(window.innerWidth<=720&&sb.classList.contains('open')&&!sb.contains(e.target)&&e.target.id!=='ham')
+      sb.classList.remove('open');
+  });
+  // ─ modal
+  checkBackupReminder();
+});
+
+// ── FARM ──
+function mkFarm(src) {
+  return { name:src.farmName, tantou:src.tantou, examDate:src.examDate,
+           vwp1:src.vwp1, vwpO:src.vwpO, cows:JSON.parse(JSON.stringify(src.cows)), trend:src.trend };
+}
+function addFarm(inputId) {
+  var el=gel(inputId), nm=el.value.trim();
+  if(!nm){el.focus();return;}
+  var id=uid();
+  farms[id]={name:nm,tantou:'',examDate:todayStr(),vwp1:80,vwpO:60,cows:[],trend:{}};
+  el.value=''; gel('sb-in').value=''; gel('nf-in').value='';
+  saveSt(); renderSB(); selectFarm(id);
+  toast2('🏡 「'+nm+'」を追加しました');
+}
+function delFarm(id) {
+  var nm=farms[id]?farms[id].name:'', _id=id;
+  showConfirm('🗑 農家削除', '「'+nm+'」を削除しますか？', '削除する', function(){
+    delete farms[_id]; if(curId===_id){curId=null;showNF();}
+    saveSt(); renderSB(); toast2('🗑 「'+nm+'」を削除しました');
+  });
+}
+function selectFarm(id) {
+  if(!farms[id]) return;
+  curId=id; flts=new Set(['all']); curTab='list'; cowSearch='';
+  var fbs=qsa('.fb'); for(var i=0;i<fbs.length;i++) fbs[i].className='fb fb-i';
+  var aBtn=qs('[data-f="all"]'); if(aBtn) aBtn.className='fb fb-a';
+  var tabs=qsa('.tab'); for(var i=0;i<tabs.length;i++) tabs[i].classList.remove('act');
+  qs('[data-tab="list"]').classList.add('act');
+  gel('tab-list').style.display='block'; gel('tab-input').style.display='none'; gel('tab-trend').style.display='none'; gel('tab-nextedit').style.display='none'; gel('tab-farm').style.display='none';
+  gel('nf').style.display='none'; gel('fc').style.display='block';
+  var f=farms[id];
+  gel('fi-owner').textContent=f.name; gel('fi-tantou').textContent=f.tantou||'—';
+  gel('fi-date').textContent=f.examDate; gel('fi-vwp').textContent=f.vwp1+'日 / '+f.vwpO+'日';
+  gel('exam').value=f.examDate; gel('vwph').value=f.vwp1; gel('vwpc').value=f.vwpO;
+  nextExamDate=f.nextExamDate||''; gel('next-exam').value=nextExamDate;
+  var cs=gel('cow-search'); if(cs) cs.value='';
+  gel('horg').textContent=INIT_DATA.org;
+  renderSB(); recalc();
+  if(curTab==='history') renderHistory();
+  if(window.innerWidth<=720) gel('sb').classList.remove('open');
+}
+function showNF(){ gel('nf').style.display='flex'; gel('fc').style.display='none'; }
+function renderSB() {
+  var fl=gel('fl'), ids=Object.keys(farms);
+  if(!ids.length){fl.innerHTML='<div style="padding:9px 12px;font-size:.74rem;color:#64748b">農家が登録されていません</div>';return;}
+  var h='';
+  for(var i=0;i<ids.length;i++){
+    var id=ids[i],f=farms[id];
+    h+='<div class="fi'+(id===curId?' act':'')+'" data-id="'+id+'">'
+      +'<span>🏡</span><div class="fn"><div class="fnm">'+esc(f.name)+'</div>'
+      +'<div class="fmeta">'+f.cows.length+'頭　'+f.examDate+'</div></div>'
+      +'<button class="fdel" data-del="'+id+'">✕</button></div>';
+  }
+  fl.innerHTML=h;
+  var items=fl.querySelectorAll('.fi');
+  for(var i=0;i<items.length;i++){(function(el){
+    el.addEventListener('click',function(e){if(e.target.dataset.del)return;selectFarm(el.dataset.id);});
+  })(items[i]);}
+  var dels=fl.querySelectorAll('.fdel');
+  for(var i=0;i<dels.length;i++){(function(b){
+    b.addEventListener('click',function(e){e.stopPropagation();delFarm(b.dataset.del);});
+  })(dels[i]);}
+}
+function showModal() {
+  if(!curId)return;
+  gel('edt-name').value=farms[curId].name; gel('edt-tantou').value=farms[curId].tantou||'';
+  gel('ov').classList.add('show'); setTimeout(function(){gel('edt-name').focus();},60);
+}
+function closeModal(){ gel('ov').classList.remove('show'); }
+function saveEdit() {
+  if(!curId)return;
+  var nm=gel('edt-name').value.trim(); if(!nm)return;
+  farms[curId].name=nm; farms[curId].tantou=gel('edt-tantou').value.trim();
+  gel('fi-owner').textContent=nm; gel('fi-tantou').textContent=farms[curId].tantou||'—';
+  closeModal(); saveSt(); renderSB(); toast2('✅ 農家情報を更新しました');
+}
+// ─── 検診履歴管理 ───────────────────────────────────
+function getSnapshots() {
+  return (curId && farms[curId] && farms[curId].snapshots) ? farms[curId].snapshots : [];
+}
+function saveSnapshot() {
+  if (!curId) return;
+  var f = farms[curId];
+  if (!f.snapshots) f.snapshots = [];
+  var snap = {
+    label: f.examDate + ' 検診',
+    savedAt: new Date().toISOString().split('T')[0],
+    examDate: f.examDate,
+    data: JSON.parse(JSON.stringify({
+      examDate: f.examDate, vwp1: f.vwp1, vwpO: f.vwpO,
+      cows: f.cows, trend: f.trend, nextExamDate: f.nextExamDate || '',
+      farmData: f.farmData || {}
+    }))
+  };
+  // 同じ検診日が既存なら上書き
+  var found = -1;
+  for (var i = 0; i < f.snapshots.length; i++) {
+    if (f.snapshots[i].examDate === f.examDate) { found = i; break; }
+  }
+  if (found >= 0) f.snapshots[found] = snap;
+  else f.snapshots.push(snap);
+  // 検診日順でソート（古い順）
+  f.snapshots.sort(function(a,b){ return a.examDate < b.examDate ? -1 : 1; });
+  saveSt();
+}
+function startNewExam() {
+  if (!curId) { toast2('⚠️ 農家を選択してください'); return; }
+  var f = farms[curId];
+  var info = gel('newexam-info');
+  if (info) info.textContent = '「' + f.examDate + '」を履歴に保存し、牛データを引き継いで新規検診を開始します。「📝 次回検診入力」タブで各牛の情報を更新してください。';
+  var nd = gel('newexam-date');
+  if (nd) nd.value = f.nextExamDate || todayStr();
+  gel('ov-newexam').classList.add('show');
+}
+function confirmNewExam() {
+  if (!curId) return;
+  var f = farms[curId];
+  var newDate = gel('newexam-date').value || todayStr();
+  gel('ov-newexam').classList.remove('show');
+  saveSnapshot();
+  // 牛データは引き継ぎ。次回検診入力タブで更新する
+  f.examDate = newDate;
+  f.nextExamDate = '';
+  gel('exam').value = f.examDate;
+  gel('next-exam').value = '';
+  nextExamDate = '';
+  recalc();
+  switchTab('nextedit');
+  toast2('📋 新規検診（' + f.examDate + '）を開始しました。📝 次回検診入力で各牛の情報を更新してください。');
+}
+function restoreSnapshot(idx) {
+  if (!curId) return;
+  var f = farms[curId];
+  var snap = f.snapshots[idx];
+  if (!snap) return;
+  if (!confirm('「' + snap.label + '」(' + snap.data.cows.length + '頭) を読み込みますか？\n' +
+    '現在のデータ（' + f.examDate + '）は履歴に保存されます。')) return;
+  saveSnapshot(); // 現在のデータも保存
+  // スナップショットを復元
+  f.examDate     = snap.data.examDate;
+  f.vwp1         = snap.data.vwp1;
+  f.vwpO         = snap.data.vwpO;
+  f.cows         = JSON.parse(JSON.stringify(snap.data.cows));
+  f.trend        = snap.data.trend || {};
+  f.nextExamDate = snap.data.nextExamDate || '';
+  f.farmData     = JSON.parse(JSON.stringify(snap.data.farmData || {}));
+  gel('exam').value     = f.examDate;
+  gel('vwph').value     = f.vwp1;
+  gel('vwpc').value     = f.vwpO;
+  gel('next-exam').value = f.nextExamDate;
+  nextExamDate = f.nextExamDate;
+  recalc();
+  renderHistory();
+  toast2('✅ ' + snap.label + ' を読み込みました');
+}
+function deleteSnapshot(idx) {
+  if (!curId) return;
+  var f = farms[curId];
+  if (!f.snapshots || !f.snapshots[idx]) return;
+  var snap = f.snapshots[idx];
+  var _idx=idx, _sl=snap.label;
+  showConfirm('🗑 履歴削除', '「'+_sl+'」を削除しますか？', '削除する', function(){
+    farms[curId].snapshots.splice(_idx, 1);
+    saveSt(); renderHistory(); toast2('🗑 '+_sl+' を削除しました');
+  });
+}
+function renderHistory() {
+  if (!curId) return;
+  var f = farms[curId];
+  // 現在の検診情報
+  var curInfo = document.getElementById('hist-cur-info');
+  if (curInfo) curInfo.textContent = f.examDate + '　' + f.cows.length + '頭　担当：' + (f.tantou||'—');
+  var snaps = f.snapshots || [];
+  var el = document.getElementById('hist-list');
+  if (!el) return;
+  if (!snaps.length) {
+    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--sub);font-size:.8rem">保存された過去の検診はありません<br>「📋 新規検診を開始」で現在のデータを保存できます</div>';
+    return;
+  }
+  var h = '';
+  for (var i = snaps.length - 1; i >= 0; i--) {
+    var s = snaps[i];
+    var isCur = (s.examDate === f.examDate);
+    h += '<div style="background:' + (isCur?'#eff6ff':'#f8fafc') + ';border:1px solid ' + (isCur?'#bfdbfe':'var(--bd)') + ';border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-weight:700;font-size:.82rem;color:' + (isCur?'var(--pri2)':'var(--text)') + '">' + esc(s.label) + (isCur?' ← 現在':'') + '</div>'
+      + '<div style="font-size:.72rem;color:var(--sub)">' + s.data.cows.length + '頭　保存日：' + s.savedAt + '</div>'
+      + '</div>'
+      + '<button class="btn bo" style="font-size:.72rem;padding:4px 8px" onclick="restoreSnapshot(' + i + ')">📂 読み込む</button>'
+      + '<button class="btn bd2" style="font-size:.72rem;padding:4px 8px" onclick="deleteSnapshot(' + i + ')">✕</button>'
+      + '</div>';
+  }
+  el.innerHTML = h;
+}
+// ─────────────────────────────────────────────────────
+function showConfirm(title, msg, okLabel, onOk) {
+  gel('cfm-title').textContent = title;
+  gel('cfm-msg').textContent   = msg;
+  var okBtn = gel('cfm-ok');
+  okBtn.textContent = okLabel || '実行';
+  var newBtn = okBtn.cloneNode(true);
+  okBtn.parentNode.replaceChild(newBtn, okBtn);
+  newBtn.addEventListener('click', function() {
+    gel('ov-confirm').classList.remove('show');
+    onOk();
+  });
+  gel('ov-confirm').classList.add('show');
+}
+function clrAll() {
+  if(!curId)return;
+  showConfirm('🗑 全頭削除', '「'+farms[curId].name+'」の全頭データを削除しますか？', '削除する', function(){
+    farms[curId].cows=[]; recalc(); toast2('🗑 全頭削除しました');
+  });
+}
+function resetData() {
+  if(!curId)return;
+  var _n=(INIT_DATA.cows||[]).length;
+  showConfirm('🔄 初期データに戻す', '「'+farms[curId].name+'」のデータを初期状態'+(_n?'（'+_n+'頭）':'（空）')+'に戻しますか？', '戻す', function(){
+    var f=farms[curId];
+    f.cows=JSON.parse(JSON.stringify(INIT_DATA.cows||[]));
+    f.examDate=INIT_DATA.examDate; f.vwp1=INIT_DATA.vwp1; f.vwpO=INIT_DATA.vwpO; f.trend=INIT_DATA.trend||{};
+    gel('exam').value=f.examDate; gel('vwph').value=f.vwp1; gel('vwpc').value=f.vwpO;
+    recalc(); toast2('✅ 初期状態に戻しました');
+  });
+}
+
+// ── COW ──
+function getCows(){ return (curId&&farms[curId])?farms[curId].cows:[]; }
+function addCow() {
+  if(!curId)return;
+  var cowcode=gv('i-cowcode'),code=gv('i-code'),idno=gv('i-idno'),par=parseInt(gv('i-par'));
+  var calv=gv('i-calv'),ai1=gv('i-ai1'),aiL=gv('i-aiL');
+  var aiN=parseInt(gv('i-aiN'))||0,preg=parseInt(gv('i-preg'));
+  var cull=gv('i-cull'),bcs=gv('i-bcs'),memo=gv('i-memo');
+  if(!code||!calv){toast2('⚠️ 識別番号と分娩日は必須です');return;}
+  var cs=getCows();
+  for(var i=0;i<cs.length;i++){if(cs[i].code===code){toast2('⚠️ 識別番号が重複しています');return;}}
+  farms[curId].cows.push({cowcode:cowcode,code:code,idno:idno,par:par,calv:calv,ai1:ai1,aiL:aiL,aiN:aiN,preg:preg,cull:cull,bcs:bcs,memo:memo});
+  ['i-cowcode','i-code','i-idno','i-ai1','i-aiL','i-bcs','i-memo'].forEach(function(id){gel(id).value='';});
+  gel('i-aiN').value='0'; gel('i-preg').value='0'; gel('i-cull').value='';
+  recalc(); toast2('✅ '+code+' を追加しました');
+}
+function importCSV() {
+  if(!curId)return;
+  var lines=gel('csv-in').value.trim().split('\n'),ok=0,sk=0;
+  for(var i=0;i<lines.length;i++){
+    var p=lines[i].split(','); for(var j=0;j<p.length;j++) p[j]=p[j].trim();
+    if(p.length<4)continue;
+    var code=p[0],idno=p[1],par=parseInt(p[2])||2,calv=normDate(p[3]);
+    var ai1=normDate(p[4]),aiL=normDate(p[5]),aiN=parseInt(p[6])||0;
+    var preg=parseInt(p[7])||0,cull=p[8]==='*'?'*':'',bcs=p[9]||'',memo=p[10]||'';
+    if(par<1)par=1; if(par>5)par=5;
+    if(preg<0||preg>2)preg=0;
+    if(!code||!calv){sk++;continue;}
+    var dup=false,cs=getCows();
+    for(var j=0;j<cs.length;j++){if(cs[j].code===code){dup=true;break;}}
+    if(dup){sk++;continue;}
+    farms[curId].cows.push({code:code,idno:idno,par:par,calv:calv,ai1:ai1,aiL:aiL,aiN:aiN,preg:preg,cull:cull,bcs:bcs,memo:memo});
+    ok++;
+  }
+  gel('csv-in').value=''; recalc();
+  toast2('📥 '+ok+'頭取り込み完了'+(sk?'（'+sk+'頭スキップ）':''));
+}
+function undoDelete() {
+  if(!_delCow||!_delFarmId||!farms[_delFarmId])return;
+  farms[_delFarmId].cows.push(_delCow); _delCow=null;
+  if(_undoTimer)clearTimeout(_undoTimer);
+  gel('undo-toast').classList.remove('show');
+  if(curId===_delFarmId)recalc();
+  toast2('↩️ 元に戻しました');
+}
+
+// ── CALC ──
+// ペナルティ日数（純粋関数）。calcRow / calcFarmJMR の両方から呼ぶ唯一の実装。
+// examD: Date, vwp1/vwpO: 数値。preg===2 は 0、preg===1 は最終授精からの経過で減算。
+function penaltyDays(c, examD, vwp1, vwpO) {
+  var vwp = (c.par===1) ? vwp1 : vwpO;
+  var vwpE = Math.floor((examD-new Date(c.calv))/86400000) - vwp;
+  if (c.preg===2) return 0;
+  if (c.preg===1 && c.aiL) return Math.max(0, vwpE - Math.floor((examD-new Date(c.aiL))/86400000));
+  return Math.max(0, vwpE);
+}
+function calcRow(c) {
+  var f=farms[curId];
+  var examD=new Date(f.examDate);
+  var dim=Math.floor((examD-new Date(c.calv))/86400000);
+  var vwp=(c.par===1)?f.vwp1:f.vwpO;
+  var vwpE=dim-vwp;
+  var pen=penaltyDays(c, examD, f.vwp1, f.vwpO);
+  // 分娩予定日 = 最終授精日+280日、乾乳予定日 = 分娩予定日-60日
+  var expCalv='', dryOff='';
+  if(c.aiL && c.preg===2){
+    var aiLd=new Date(c.aiL);
+    var eC=new Date(aiLd.getTime()+280*86400000);
+    expCalv=eC.toISOString().split('T')[0];
+    var dD=new Date(eC.getTime()-60*86400000);
+    dryOff=dD.toISOString().split('T')[0];
+  }
+  // 次回検診予定日ベースの判定
+  var nextExam = nextExamDate;
+  var pregOk = false, carteOk = false;
+  if (nextExam) {
+    var nD = new Date(nextExam);
+    if (c.aiL && parseInt(c.preg) === 1) {
+      var daysAfterAI = Math.floor((nD - new Date(c.aiL)) / 86400000);
+      if (daysAfterAI >= 35) pregOk = true;
+    }
+    var daysAfterCalv = Math.floor((nD - new Date(c.calv)) / 86400000);
+    if (daysAfterCalv >= 40) carteOk = true;
+  }
+  return {dim:dim,vwp:vwp,vwpE:vwpE,pen:pen,expCalv:expCalv,dryOff:dryOff,pregOk:pregOk,carteOk:carteOk};
+}
+function toggleChk(cb) {
+  var code = cb.getAttribute('data-c');
+  if (cb.checked) selectedCodes.add(code);
+  else selectedCodes.delete(code);
+  updBulkBar();
+}
+function toggleAllChk(cb) {
+  var chks = document.querySelectorAll('.row-chk');
+  for (var i = 0; i < chks.length; i++) {
+    var c = chks[i].getAttribute('data-c');
+    if (cb.checked) { chks[i].checked = true; selectedCodes.add(c); }
+    else { chks[i].checked = false; selectedCodes.delete(c); }
+  }
+  updBulkBar();
+}
+function updBulkBar() {
+  var n = selectedCodes.size;
+  var bar = document.getElementById('bulk-bar');
+  document.getElementById('bulk-cnt').textContent = n + '頭';
+  if (n > 0) bar.classList.add('show');
+  else bar.classList.remove('show');
+  var allChk = document.getElementById('chk-all');
+  if (allChk) {
+    var chks = document.querySelectorAll('.row-chk');
+    allChk.indeterminate = (n > 0 && n < chks.length);
+    allChk.checked = (n > 0 && n === chks.length);
+  }
+}
+function clearSelection() {
+  selectedCodes.clear(); renderTbl(); updBulkBar();
+}
+function bulkDelete() {
+  if (!curId || selectedCodes.size === 0) return;
+  var _n=selectedCodes.size, _codes=new Set(selectedCodes);
+  showConfirm('🗑 一括削除', _n+'頭を削除しますか？', '削除する', function(){
+    farms[curId].cows=farms[curId].cows.filter(function(c){return !_codes.has(c.code);});
+    selectedCodes.clear(); recalc(); updBulkBar();
+    toast2('🗑 '+_n+'頭を削除しました');
+  });
+}
+function bulkSetCull(isCull) {
+  if (!curId || selectedCodes.size === 0) return;
+  var n = 0;
+  for (var i = 0; i < farms[curId].cows.length; i++) {
+    if (selectedCodes.has(farms[curId].cows[i].code)) {
+      farms[curId].cows[i].cull = isCull ? '*' : '';
+      n++;
+    }
+  }
+  recalc();
+  toast2((isCull ? '★ ' : '✅ ') + n + '頭を' + (isCull ? '淘汰予定に設定' : '淘汰解除') + 'しました');
+}
+function setFilter(f) {
+  if (f === 'all') {
+    flts = new Set(['all']);
+  } else {
+    flts.delete('all');
+    if (flts.has(f)) flts.delete(f);
+    else flts.add(f);
+    if (flts.size === 0) flts = new Set(['all']);
+  }
+  var fbs = qsa('.fb');
+  for (var i = 0; i < fbs.length; i++) {
+    var fv = fbs[i].getAttribute('data-f');
+    fbs[i].className = flts.has(fv) ? 'fb fb-a' : 'fb fb-i';
+  }
+  renderTbl();
+}
+function switchTab(t) {
+  curTab = t;
+  var tabs = qsa('.tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('act');
+  var active = qs('[data-tab="' + t + '"]');
+  if (active) active.classList.add('act');
+  gel('tab-list').style.display     = t === 'list'     ? 'block' : 'none';
+  gel('tab-input').style.display    = t === 'input'    ? 'block' : 'none';
+  gel('tab-trend').style.display    = t === 'trend'    ? 'block' : 'none';
+  gel('tab-history').style.display  = t === 'history'  ? 'block' : 'none';
+  gel('tab-nextedit').style.display = t === 'nextedit' ? 'block' : 'none';
+  gel('tab-farm').style.display     = t === 'farm'     ? 'block' : 'none';
+  if (t === 'trend') renderTrend();
+  if (t === 'history') renderHistory();
+  if (t === 'nextedit') renderNextEdit();
+  if (t === 'farm') renderFarmData();
+}
+function pCls(pen,preg){
+  if(preg===2)return'p'; if(pen===0)return'g'; if(pen<30)return'y'; if(pen<60)return'o'; return'r';
+}
+function pLbl(pen,preg){
+  if(preg===2)return'✅ 妊娠確認済'; if(pen===0)return'🟢 待機中';
+  if(pen<30)return'🟡 軽度遅延'; if(pen<60)return'🟠 要注意'; return'🔴 緊急対応';
+}
+var bCls={g:'bgg',y:'byy',o:'boo',r:'brr',p:'bgg'};
+var bCol={g:'var(--g)',y:'var(--y)',o:'var(--o)',r:'var(--r)',p:'var(--g)'};
+
+function recalc() {
+  if(!curId||!farms[curId])return;
+  var f=farms[curId];
+  f.examDate=gel('exam').value||f.examDate;
+  f.vwp1=parseInt(gel('vwph').value)||f.vwp1;
+  f.vwpO=parseInt(gel('vwpc').value)||f.vwpO;
+  nextExamDate=gel('next-exam').value||''; f.nextExamDate=nextExamDate;
+  gel('fi-date').textContent=f.examDate;
+  gel('fi-vwp').textContent=f.vwp1+'日 / '+f.vwpO+'日';
+  renderTbl(); updSum(); renderSB(); saveSt();
+  if(curTab==='trend') renderTrend();
+  if(curTab==='farm') renderFarmData();
+}
+function sortBy(key){
+  if(sortKey===key){sortAsc=!sortAsc;}else{sortKey=key;sortAsc=true;}
+  renderTbl();
+}
+function setSortFromDropdown(v){
+  if(v==='pen-d'){sortKey='pen';sortAsc=false;}
+  else if(v==='pen-a'){sortKey='pen';sortAsc=true;}
+  else if(v==='dim-d'){sortKey='dim';sortAsc=false;}
+  else if(v==='id-a'){sortKey='code';sortAsc=true;}
+  else if(v==='cow-a'){sortKey='cowcode';sortAsc=true;}
+  else{sortKey='preg';sortAsc=true;}
+  renderTbl();
+}
+function renderTbl() {
+  var cs=getCows(), data=[];
+  for(var i=0;i<cs.length;i++){
+    var c=cs[i],r=calcRow(c);
+    data.push({cowcode:c.cowcode||'',code:c.code,idno:c.idno,par:c.par,calv:c.calv,
+               ai1:c.ai1,aiL:c.aiL,aiN:c.aiN,preg:c.preg,cull:c.cull,bcs:c.bcs,memo:c.memo,
+               dim:r.dim,vwp:r.vwp,vwpE:r.vwpE,pen:r.pen,expCalv:r.expCalv,dryOff:r.dryOff,
+               cl:pCls(r.pen,c.preg)});
+  }
+  // 識別番号 / 共済番号 検索フィルター
+  if(cowSearch){
+    var q=cowSearch.toLowerCase();
+    data=data.filter(function(d){
+      return (d.cowcode||'').toLowerCase().indexOf(q)>=0 || (d.code||'').toLowerCase().indexOf(q)>=0 || (d.idno||'').toLowerCase().indexOf(q)>=0;
+    });
+  }
+  // filter
+  if(!flts.has('all')){
+    // グループ定義: グループ内はOR、グループ間はAND
+    var grpSev  = ['g','y','o','r'];          // 重症度グループ
+    var grpPreg = ['p0','p1','p2'];            // 妊娠鑑定グループ
+    var grpSpc  = ['c','preg-ok','carte'];     // 特殊グループ
+
+    var actSev  = grpSev.filter(function(f){return flts.has(f);});
+    var actPreg = grpPreg.filter(function(f){return flts.has(f);});
+    var actSpc  = grpSpc.filter(function(f){return flts.has(f);});
+
+    var f2=[];
+    for(var i=0;i<data.length;i++){
+      var d=data[i];
+
+      // ── 重症度グループ（内部OR、淘汰予定牛は除外）
+      var okSev = actSev.length===0;
+      if(!okSev && d.cull!=='*' && actSev.indexOf(d.cl)>=0) okSev=true;
+
+      // ── 妊娠鑑定グループ（内部OR）
+      var okPreg = actPreg.length===0;
+      if(!okPreg){
+        if(flts.has('p0')&&d.preg===0&&d.cull!=='*') okPreg=true;
+        if(flts.has('p1')&&d.preg===1&&d.cull!=='*') okPreg=true;
+        if(flts.has('p2')&&d.preg===2&&d.cull!=='*') okPreg=true;
+      }
+
+      // ── 特殊グループ（内部OR）— nextExamDateを直接使って再計算
+      var okSpc = actSpc.length===0;
+      if(!okSpc){
+        if(flts.has('c')&&d.cull==='*') okSpc=true;
+        if(!okSpc && flts.has('preg-ok') && d.cull!=='*' && d.aiL && parseInt(d.preg)===1 && nextExamDate){
+          var _nD=new Date(nextExamDate), _aiD=new Date(d.aiL);
+          if(!isNaN(_nD)&&!isNaN(_aiD)){
+            var _dAI=Math.floor((_nD-_aiD)/86400000);
+            if(_dAI>=35) okSpc=true;
+          }
+        }
+        if(!okSpc && flts.has('carte') && d.cull!=='*' && nextExamDate){
+          var _nD2=new Date(nextExamDate), _calvD=new Date(d.calv);
+          if(!isNaN(_nD2)&&!isNaN(_calvD)){
+            var _dCalv=Math.floor((_nD2-_calvD)/86400000);
+            if(_dCalv>=40) okSpc=true;
+          }
+        }
+      }
+
+      // ── グループ間はAND（全グループを満たす場合のみ表示）
+      if(okSev && okPreg && okSpc) f2.push(d);
+    }
+    data=f2;
+  }
+  // sort — update column indicators
+  qsa('thead [data-sort]').forEach(function(el){
+    var si=el.querySelector('.si');
+    if(si) si.textContent = el.getAttribute('data-sort')===sortKey?(sortAsc?'▲':'▼'):'';
+  });
+  data.sort(function(a,b){
+    var asc=sortAsc?1:-1;
+    if(sortKey==='preg'){
+      if(a.preg!==b.preg) return (a.preg-b.preg)*asc;
+      if(a.preg>=1){
+        if(!a.aiL&&!b.aiL) return 0;
+        if(!a.aiL) return 1; if(!b.aiL) return -1;
+        return a.aiL<b.aiL?-1:a.aiL>b.aiL?1:0;
+      }
+      return b.pen-a.pen;
+    }
+    var av, bv;
+    if(sortKey==='pen'){av=a.pen;bv=b.pen;}
+    else if(sortKey==='dim'){av=a.dim;bv=b.dim;}
+    else if(sortKey==='vwpE'){av=a.vwpE;bv=b.vwpE;}
+    else if(sortKey==='aiN'){av=a.aiN;bv=b.aiN;}
+    else if(sortKey==='par'){av=a.par;bv=b.par;}
+    else if(sortKey==='calv'){av=a.calv||'';bv=b.calv||'';}
+    else if(sortKey==='ai1'){av=a.ai1||'';bv=b.ai1||'';}
+    else if(sortKey==='aiL'){av=a.aiL||'';bv=b.aiL||'';}
+    else if(sortKey==='dryOff'){av=a.dryOff||'';bv=b.dryOff||'';}
+    else if(sortKey==='expCalv'){av=a.expCalv||'';bv=b.expCalv||'';}
+    else if(sortKey==='bcs'){av=parseFloat(a.bcs)||0;bv=parseFloat(b.bcs)||0;}
+    else if(sortKey==='memo'){av=a.memo||'';bv=b.memo||'';}
+    else if(sortKey==='idno'){av=a.idno||'';bv=b.idno||'';}
+    else if(sortKey==='cowcode'){av=a.cowcode||'';bv=b.cowcode||'';}
+    else{av=a.code||'';bv=b.code||'';}
+    if(typeof av==='number') return (av-bv)*asc;
+    return av<bv?-asc:av>bv?asc:0;
+  });
+  var tb=gel('tb');
+  if(!data.length){tb.innerHTML='<tr><td colspan="17"><div class="empty">🔍 該当なし</div></td></tr>';return;}
+  var mx=1; for(var i=0;i<data.length;i++){if(data[i].pen>mx)mx=data[i].pen;}
+  var rows='';
+  for(var i=0;i<data.length;i++){
+    var d=data[i];
+    var col=bCol[d.cl]||'#94a3b8';
+    var bw=Math.min(55,(d.pen/mx)*55);
+    var penTx=d.pen>0?'+'+d.pen:(d.preg===2?'—':'0');
+    var cullTx=d.cull==='*'?'<span style="color:var(--r);font-weight:700">★</span>':'';
+    var parTx=d.par===1?'初産':d.par+'産';
+    var bcsT=d.bcs?parseFloat(d.bcs).toFixed(2):'';
+    var pregChip='<span class="chip c'+d.preg+'">'+(d.preg===0?'0:不妊':d.preg===1?'1:不明':'2:妊娠')+'</span>';
+    // 列順: 備考|牛コード(hm)|識別番号|共済番号(hm)|産次|淘汰(hm)|分娩日|初回AI|最終AI|回数|乾乳予定|分娩予定|妊娠鑑定|搾乳日数|VWP経過|ペナルティ|BCS(hm)|✕
+    rows+='<tr>'
+      +'<td style="text-align:center"><input type="checkbox" class="row-chk" data-c="'+esc(d.code)+'" '+(selectedCodes.has(d.code)?'checked':'')+' onclick="toggleChk(this)"></td>'
+      +'<td style="font-size:.7rem;color:var(--o)">'+esc(d.memo||'')+'</td>'
+      +'<td class="hm" style="font-size:.75rem">'+esc(d.cowcode||'')+'</td>'
+      +'<td><strong>'+esc(d.code)+'</strong></td>'
+      +'<td class="hm">'+esc(d.idno||'')+'</td>'
+      +'<td>'+parTx+'</td>'
+      +'<td class="hm">'+cullTx+'</td>'
+      +'<td>'+esc(d.calv)+'</td>'
+      +'<td>'+esc(d.ai1||'—')+'</td>'
+      +'<td>'+esc(d.aiL||'—')+'</td>'
+      +'<td style="text-align:center">'+esc(d.aiN)+'</td>'
+      +'<td>'+esc(d.dryOff||'—')+'</td>'
+      +'<td>'+esc(d.expCalv||'—')+'</td>'
+      +'<td>'+pregChip+'</td>'
+      +'<td style="text-align:right">'+d.dim+'</td>'
+      +'<td style="text-align:right;'+(d.vwpE<0?'color:var(--g)':'')+'">'+d.vwpE+'</td>'
+      +'<td><div class="pbar-w">'
+      +'<span style="min-width:28px;font-weight:700;color:'+col+'">'+penTx+'</span>'
+      +(d.pen>0?'<div class="pbar" style="width:'+bw+'px;background:'+col+'"></div>':'')
+      +'</div></td>'
+      +'<td class="hm" style="text-align:center">'+bcsT+'</td>'
+      +'<td><button class="dx" data-c="'+esc(d.code)+'">✕</button></td>'
+      +'</tr>';
+  }
+  tb.innerHTML=rows;
+}
+function updSum() {
+  var cs=getCows();
+  if(!cs.length){
+    gel('s-gjmr').textContent='—'; gel('s-njmr').textContent='—'; gel('s-cn').textContent='—';
+    gel('s-n').textContent='0'; gel('s-o').textContent='0'; gel('s-op').textContent='—';
+    gel('s-p').textContent='0'; gel('s-em').textContent='0'; gel('s-preg-ok').textContent='—'; gel('s-carte').textContent='—'; return;
+  }
+  var tot=0,openCnt=0,pregCnt=0,emrgCnt=0,noCullTot=0,noCullCnt=0;
+  for(var i=0;i<cs.length;i++){
+    var r=calcRow(cs[i]);
+    tot+=r.pen;
+    if(cs[i].preg!==2)openCnt++;
+    if(cs[i].preg===2)pregCnt++;
+    if(r.pen>=60)emrgCnt++;
+    if(cs[i].cull!=='*'){noCullTot+=r.pen;noCullCnt++;}
+  }
+  var cullCnt=cs.length-noCullCnt;
+  gel('s-gjmr').textContent=(tot/cs.length).toFixed(1);
+  gel('s-njmr').textContent=noCullCnt?(noCullTot/noCullCnt).toFixed(1):'—';
+  gel('s-cn').textContent=cullCnt;
+  gel('s-n').textContent=cs.length;
+  gel('s-o').textContent=openCnt;
+  gel('s-op').textContent=((openCnt/cs.length)*100).toFixed(0)+'%';
+  gel('s-p').textContent=pregCnt;
+  gel('s-em').textContent=emrgCnt;
+  // 次回検診予定日ベース集計
+  var nextExamV = nextExamDate;
+  var pregOkCnt = 0, carteCnt = 0;
+  var fbPO = document.getElementById('fb-preg-ok');
+  var fbCA = document.getElementById('fb-carte');
+  if (fbPO) fbPO.style.opacity = nextExamV ? '1' : '0.4';
+  if (fbCA) fbCA.style.opacity = nextExamV ? '1' : '0.4';
+  if (nextExamV) {
+    var nD2 = new Date(nextExamV);
+    for (var i = 0; i < cs.length; i++) {
+      if (cs[i].cull === '*') continue;
+      if (cs[i].aiL && parseInt(cs[i].preg) === 1) {
+        var dAI2 = Math.floor((nD2 - new Date(cs[i].aiL)) / 86400000);
+        if (dAI2 >= 35) pregOkCnt++;
+      }
+      var dCalv2 = Math.floor((nD2 - new Date(cs[i].calv)) / 86400000);
+      if (dCalv2 >= 40) carteCnt++;
+    }
+    gel('s-preg-ok').textContent = pregOkCnt;
+    gel('s-carte').textContent = carteCnt;
+  } else {
+    gel('s-preg-ok').textContent = '—';
+    gel('s-carte').textContent = '—';
+  }
+}
+function calcFarmJMR(cows, farmData, inclCull) {
+  if (!cows || !cows.length || !farmData.examDate) return null;
+  var examD = new Date(farmData.examDate);
+  var vwp1 = farmData.vwp1 || 80, vwpO = farmData.vwpO || 60;
+  var tot = 0, cnt = 0;
+  for (var i = 0; i < cows.length; i++) {
+    var c = cows[i];
+    if (!inclCull && c.cull === '*') continue;
+    tot += penaltyDays(c, examD, vwp1, vwpO); cnt++;
+  }
+  return cnt > 0 ? tot / cnt : null;
+}
+function renderTrend() {
+  if (!curId) return;
+  var f = farms[curId];
+  // "YYYY-MM" → JMR値 のマップを構築
+  var td = {};
+  // 1. farms[curId].trend（Excelインポート等で入った過去データ）
+  var stored = f.trend || {};
+  for (var yr in stored) {
+    var yNum = yr.replace('年', '');
+    var vals = stored[yr] || [];
+    for (var m = 0; m < 12; m++) {
+      if (vals[m] !== null && vals[m] !== undefined)
+        td[yNum + '-' + ('0'+(m+1)).slice(-2)] = vals[m];
+    }
+  }
+  // 2. スナップショット（検診履歴）から自動計算
+  var snaps = f.snapshots || [];
+  for (var i = 0; i < snaps.length; i++) {
+    var s = snaps[i], jmr = calcFarmJMR(s.data.cows, s.data);
+    if (jmr !== null && s.data.examDate)
+      td[s.data.examDate.slice(0,7)] = jmr;
+  }
+  // 3. 現在の検診データから自動計算
+  var curJMR = calcFarmJMR(f.cows, f);
+  if (curJMR !== null && f.examDate)
+    td[f.examDate.slice(0,7)] = curJMR;
+
+  if (!Object.keys(td).length) {
+    gel('trend-tb').innerHTML = '<tr><td colspan="13" style="text-align:center;color:var(--sub);padding:20px;font-size:.8rem">検診データを追加すると自動で表示されます</td></tr>';
+    return;
+  }
+  // 年一覧（新しい順）
+  var yrs = {};
+  for (var k in td) yrs[k.split('-')[0]] = true;
+  var yrList = Object.keys(yrs).sort().reverse();
+  var rows = '';
+  for (var yi = 0; yi < yrList.length; yi++) {
+    var y = yrList[yi], cells = '';
+    for (var m = 1; m <= 12; m++) {
+      var key = y + '-' + ('0'+m).slice(-2), v = td[key];
+      if (v === undefined) { cells += '<td>—</td>'; continue; }
+      var bg = v<15?'#dcfce7':v<25?'#fef9c3':v<35?'#ffedd5':'#fee2e2';
+      var tc = v<15?'var(--g)':v<25?'var(--y)':v<35?'var(--o)':'var(--r)';
+      cells += '<td><span style="background:'+bg+';color:'+tc+';padding:2px 6px;border-radius:4px;font-weight:600">'+v.toFixed(1)+'</span></td>';
+    }
+    rows += '<tr><td style="font-weight:700;text-align:left">'+y+'年</td>'+cells+'</tr>';
+  }
+  gel('trend-tb').innerHTML = rows;
+}
+// ── 次回検診入力 ──
+function renderNextEdit() {
+  if (!curId) return;
+  var f = farms[curId];
+  var cs = f.cows;
+  var examD = new Date(f.examDate);
+  gel('ne-examdate').textContent = f.examDate;
+  var cullCnt = 0;
+  for (var i = 0; i < cs.length; i++) { if (cs[i].cull === '*') cullCnt++; }
+  gel('ne-cullcnt').textContent = cullCnt;
+  var cullBtn = gel('ne-cull-btn');
+  if (cullBtn) cullBtn.style.display = cullCnt > 0 ? '' : 'none';
+  // sort: 淘汰★ → 0:不妊(DIM降順) → 1:不明(最終AI昇順) → 2:妊娠(最終AI昇順)
+  var sorted = cs.slice().sort(function(a, b) {
+    if (a.cull === '*' && b.cull !== '*') return -1;
+    if (a.cull !== '*' && b.cull === '*') return 1;
+    if (a.preg !== b.preg) return a.preg - b.preg;
+    if (a.preg >= 1) {
+      if (!a.aiL && !b.aiL) return 0;
+      if (!a.aiL) return 1; if (!b.aiL) return -1;
+      return a.aiL < b.aiL ? -1 : a.aiL > b.aiL ? 1 : 0;
+    }
+    var dimA = Math.floor((examD - new Date(a.calv)) / 86400000);
+    var dimB = Math.floor((examD - new Date(b.calv)) / 86400000);
+    return dimB - dimA;
+  });
+  var rows = '';
+  for (var i = 0; i < sorted.length; i++) {
+    var c = sorted[i];
+    var dim = Math.floor((examD - new Date(c.calv)) / 86400000);
+    var isCull = c.cull === '*';
+    var parTx = c.par === 1 ? '初産' : c.par + '産';
+    var rowStyle = isCull ? 'background:#fff1f2' : (c.preg === 2 ? 'background:#f0fdf4' : (c.preg === 1 ? 'background:#fefce8' : ''));
+    var pregTx = c.preg === 0 ? '<span class="chip c0">0:不妊</span>'
+               : c.preg === 1 ? '<span class="chip c1">1:不明</span>'
+               : '<span class="chip c2">2:妊娠</span>';
+    var acts = '';
+    if (isCull) {
+      acts = '<button class="btn bd2" style="font-size:.72rem;padding:3px 8px" onclick="nexteditDel(\'' + esc(c.code) + '\')">🗑 淘汰削除</button>';
+    } else {
+      if (c.preg === 2) {
+        acts += '<button class="btn" style="font-size:.72rem;padding:3px 7px;background:#f0fdf4;color:#15803d;border:1px solid #86efac" onclick="openCalvModal(\'' + esc(c.code) + '\')">🐄 出産記録</button> ';
+      }
+      if (c.preg === 1) {
+        acts += '<button class="btn" style="font-size:.72rem;padding:3px 6px;background:#f0fdf4;color:#15803d;border:1px solid #86efac" onclick="quickPreg(\'' + esc(c.code) + '\',2)" title="妊娠確定">✅ 妊娠</button> ';
+        acts += '<button class="btn" style="font-size:.72rem;padding:3px 6px;background:#fef2f2;color:var(--r);border:1px solid #fca5a5" onclick="quickPreg(\'' + esc(c.code) + '\',0)" title="不妊確定">❌ 不妊</button> ';
+      }
+      acts += '<button class="btn bo" style="font-size:.72rem;padding:3px 7px" onclick="openCowEditModal(\'' + esc(c.code) + '\')">✏️ 編集</button> ';
+      acts += '<button class="btn bd2" style="font-size:.72rem;padding:3px 7px" onclick="nexteditDel(\'' + esc(c.code) + '\')">🗑</button>';
+    }
+    rows += '<tr style="' + rowStyle + '">'
+      + '<td style="font-size:.75rem">' + esc(c.cowcode || '') + '</td>'
+      + '<td><strong>' + esc(c.code) + '</strong></td>'
+      + '<td>' + esc(c.idno || '') + '</td>'
+      + '<td>' + parTx + '</td>'
+      + '<td style="text-align:center">' + (isCull ? '<span style="color:var(--r);font-weight:700">★</span>' : '') + '</td>'
+      + '<td>' + pregTx + '</td>'
+      + '<td>' + esc(c.calv) + '</td>'
+      + '<td style="text-align:right">' + dim + '</td>'
+      + '<td>' + esc(c.aiL || '—') + '</td>'
+      + '<td style="text-align:center">' + c.aiN + '</td>'
+      + '<td style="white-space:nowrap">' + acts + '</td>'
+      + '</tr>';
+  }
+  if (!sorted.length) {
+    rows = '<tr><td colspan="10"><div class="empty">牛が登録されていません。下の未経産牛フォームから追加できます。</div></td></tr>';
+  }
+  gel('ne-tb').innerHTML = rows;
+}
+function quickPreg(code, val) {
+  if (!curId) return;
+  var cs = farms[curId].cows;
+  for (var i = 0; i < cs.length; i++) {
+    if (cs[i].code === code) { cs[i].preg = val; break; }
+  }
+  recalc(); renderNextEdit();
+  toast2((val === 2 ? '✅ ' : '❌ ') + code + ' の妊娠鑑定を更新しました');
+}
+var _editCode = null;
+function openCowEditModal(code) {
+  if (!curId) return;
+  var cs = farms[curId].cows, cow = null;
+  for (var i = 0; i < cs.length; i++) { if (cs[i].code === code) { cow = cs[i]; break; } }
+  if (!cow) return;
+  _editCode = code;
+  gel('ce-code').textContent = code + (cow.idno ? ' (' + cow.idno + ')' : '');
+  gel('ce-aiL').value = cow.aiL || '';
+  gel('ce-aiN').value = cow.aiN || 0;
+  gel('ce-preg').value = cow.preg;
+  gel('ce-bcs').value = cow.bcs || '';
+  gel('ce-memo').value = cow.memo || '';
+  gel('ov-cowedit').classList.add('show');
+  setTimeout(function(){ gel('ce-aiL').focus(); }, 60);
+}
+function saveCowEditModal() {
+  if (!curId || !_editCode) return;
+  var cs = farms[curId].cows;
+  for (var i = 0; i < cs.length; i++) {
+    if (cs[i].code === _editCode) {
+      var aiL = gv('ce-aiL');
+      if (aiL) {
+        if (!cs[i].ai1) cs[i].ai1 = aiL;
+        cs[i].aiL = aiL;
+      } else {
+        // フィールドが空の場合はクリア。ai1 と同じ日付だった場合は ai1 もクリア
+        if (cs[i].ai1 && cs[i].ai1 === cs[i].aiL) cs[i].ai1 = '';
+        cs[i].aiL = '';
+      }
+      cs[i].aiN = parseInt(gv('ce-aiN')) || 0;
+      cs[i].preg = parseInt(gel('ce-preg').value);
+      cs[i].bcs = gv('ce-bcs');
+      cs[i].memo = gv('ce-memo');
+      break;
+    }
+  }
+  gel('ov-cowedit').classList.remove('show');
+  _editCode = null;
+  recalc(); renderNextEdit();
+  toast2('✅ データを更新しました');
+}
+var _calvCode = null;
+function openCalvModal(code) {
+  if (!curId) return;
+  var cs = farms[curId].cows, cow = null;
+  for (var i = 0; i < cs.length; i++) { if (cs[i].code === code) { cow = cs[i]; break; } }
+  if (!cow) return;
+  _calvCode = code;
+  var parTx = cow.par === 1 ? '初産' : cow.par + '産';
+  var newPar = Math.min(cow.par + 1, 5);
+  var newParTx = newPar >= 5 ? '5産以上' : newPar + '産';
+  gel('calv-info').textContent = code + (cow.idno ? '（共済: ' + cow.idno + '）' : '') + '　' + parTx + ' → ' + newParTx + 'へ更新';
+  gel('calv-date').value = '';
+  gel('ov-calv').classList.add('show');
+  setTimeout(function(){ gel('calv-date').focus(); }, 60);
+}
+function saveCalvModal() {
+  if (!curId || !_calvCode) return;
+  var newDate = gv('calv-date');
+  if (!newDate) { toast2('⚠️ 分娩日を入力してください'); return; }
+  var cs = farms[curId].cows;
+  for (var i = 0; i < cs.length; i++) {
+    if (cs[i].code === _calvCode) {
+      cs[i].par = Math.min(cs[i].par + 1, 5);
+      cs[i].calv = newDate;
+      cs[i].ai1 = ''; cs[i].aiL = ''; cs[i].aiN = 0;
+      cs[i].preg = 0; cs[i].cull = '';
+      break;
+    }
+  }
+  gel('ov-calv').classList.remove('show');
+  var saved = _calvCode; _calvCode = null;
+  recalc(); renderNextEdit();
+  toast2('🐄 ' + saved + ' の出産を記録しました');
+}
+function nexteditDel(code) {
+  var _c = code;
+  showConfirm('🗑 削除', _c + ' を削除しますか？', '削除する', function() {
+    if (!curId) return;
+    farms[curId].cows = farms[curId].cows.filter(function(c) { return c.code !== _c; });
+    recalc(); renderNextEdit();
+    toast2('🗑 ' + _c + ' を削除しました');
+  });
+}
+function bulkDeleteCulled() {
+  if (!curId) return;
+  var cullList = farms[curId].cows.filter(function(c) { return c.cull === '*'; });
+  if (!cullList.length) { toast2('淘汰予定の牛はいません'); return; }
+  showConfirm('★ 淘汰予定を一括削除', '淘汰予定（★）の ' + cullList.length + ' 頭を全て削除しますか？', '全削除する', function() {
+    farms[curId].cows = farms[curId].cows.filter(function(c) { return c.cull !== '*'; });
+    recalc(); renderNextEdit();
+    toast2('🗑 淘汰予定 ' + cullList.length + ' 頭を削除しました');
+  });
+}
+function addHeiferToNextEdit() {
+  if (!curId) return;
+  var cowcode = gv('ne-h-cowcode'), code = gv('ne-h-code'), idno = gv('ne-h-idno'), calv = gv('ne-h-calv');
+  var bcs = gv('ne-h-bcs'), memo = gv('ne-h-memo');
+  if (!code || !calv) { toast2('⚠️ 識別番号と分娩日は必須です'); return; }
+  var cs = farms[curId].cows;
+  for (var i = 0; i < cs.length; i++) {
+    if (cs[i].code === code) { toast2('⚠️ 識別番号 ' + code + ' は既に登録されています'); return; }
+  }
+  cs.push({ cowcode:cowcode, code:code, idno:idno, par:1, calv:calv, ai1:'', aiL:'', aiN:0, preg:0, cull:'', bcs:bcs, memo:memo });
+  gel('ne-h-cowcode').value=''; gel('ne-h-code').value=''; gel('ne-h-idno').value=''; gel('ne-h-calv').value='';
+  gel('ne-h-bcs').value=''; gel('ne-h-memo').value='';
+  recalc(); renderNextEdit();
+  toast2('✅ 初産牛 ' + code + ' を追加しました');
+}
+
+// ── 農場データ ──
+function calcReproStats(f) {
+  var cows = f.cows || [], examD = new Date(f.examDate);
+  var vwp1 = f.vwp1||80, vwpO = f.vwpO||60;
+  var n=cows.length, cullN=0, pregN=0, parSum=0;
+  var ai1Sum=0,ai1Cnt=0,concSum=0,concCnt=0,aiNSum=0,aiNCnt=0;
+  var firstConc=0, aiCnt=0, over90=0, over150=0;
+  for(var i=0;i<cows.length;i++){
+    var c=cows[i];
+    var dim=Math.floor((examD-new Date(c.calv))/86400000);
+    if(c.cull==='*') cullN++;
+    if(c.preg===2) pregN++;
+    parSum+=c.par;
+    if(c.ai1){ ai1Sum+=Math.floor((new Date(c.ai1)-new Date(c.calv))/86400000); ai1Cnt++; aiCnt++; }
+    if(c.preg===2&&c.aiL){
+      concSum+=Math.floor((new Date(c.aiL)-new Date(c.calv))/86400000); concCnt++;
+      aiNSum+=c.aiN; aiNCnt++;
+      if(c.ai1===c.aiL) firstConc++;
+    }
+    if(dim>=90&&!c.aiL&&c.cull!=='*') over90++;
+    if(dim>=150&&c.preg!==2&&c.cull!=='*') over150++;
+  }
+  return {
+    n:n, cullN:cullN, pregN:pregN,
+    avgPar:   n>0?parSum/n:null,
+    ai1Days:  ai1Cnt>0?ai1Sum/ai1Cnt:null,
+    concDays: concCnt>0?concSum/concCnt:null,
+    aiNAvg:   aiNCnt>0?aiNSum/aiNCnt:null,
+    concRate:      aiCnt>0?pregN/aiCnt*100:null,
+    firstConcRate: aiCnt>0?firstConc/aiCnt*100:null,
+    over90:over90, over150:over150
+  };
+}
+function loadChartJs(cb) {
+  if (window.Chart) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js';
+  s.onload = cb;
+  s.onerror = function(){ toast2('⚠️ グラフライブラリの読み込みに失敗しました'); };
+  document.head.appendChild(s);
+}
+function mkChart(id, cfg) {
+  if (_charts[id]) { _charts[id].destroy(); delete _charts[id]; }
+  var el = gel(id); if (!el) return;
+  _charts[id] = new Chart(el.getContext('2d'), cfg);
+}
+function renderCharts(f) {
+  loadChartJs(function() {
+    // 繁殖KPIレーダーチャート
+    var rs = calcReproStats(f);
+    var jmrNC = calcFarmJMR(f.cows, f, false);
+    function sc(val, tgt, hi) {
+      if (val === null || val === undefined) return 0;
+      return hi ? Math.min(100, val/tgt*100) : Math.max(0, Math.min(100, tgt/Math.max(0.1,val)*100));
+    }
+    mkChart('chart-repro', {
+      type: 'radar',
+      data: {
+        labels: ['JMR\n(≤20日)', '受胎率\n(≥50%)', '初回受胎率\n(≥60%)', '受胎日数\n(≤90日)', '初回授精\n日数(≤75日)', '平均産次\n(2.5-2.8産)'],
+        datasets: [{
+          label: '達成率(%)',
+          data: [
+            sc(jmrNC, 20, false),
+            sc(rs.concRate, 50, true),
+            sc(rs.firstConcRate, 60, true),
+            sc(rs.concDays, 90, false),
+            sc(rs.ai1Days, 75, false),
+            rs.avgPar !== null ? Math.max(0, 100 - Math.abs(rs.avgPar - 2.65)/0.35*100) : 0
+          ],
+          backgroundColor: 'rgba(99,102,241,0.15)',
+          borderColor: '#6366f1',
+          pointBackgroundColor: '#6366f1',
+          borderWidth: 2
+        }, {
+          label: '目標(100%)',
+          data: [100,100,100,100,100,100],
+          backgroundColor: 'rgba(0,0,0,0)',
+          borderColor: '#cbd5e1',
+          borderDash: [4,4],
+          pointStyle: false,
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position:'bottom', labels:{ font:{size:10}, boxWidth:10 } },
+          tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+Math.round(c.raw)+'%'; } } }
+        },
+        scales: { r: { min:0, max:100, ticks:{ stepSize:25, font:{size:9} }, pointLabels:{ font:{size:9} }, grid:{ color:'#e2e8f0' } } }
+      }
+    });
+
+    // 妊娠状況ドーナツ
+    var cs = f.cows||[], p2=0, p1=0, p0=0, cullN=0;
+    for (var i=0;i<cs.length;i++) {
+      if(cs[i].cull==='*'){cullN++;} else if(cs[i].preg===2){p2++;} else if(cs[i].preg===1){p1++;} else {p0++;}
+    }
+    mkChart('chart-preg-status', {
+      type: 'doughnut',
+      data: {
+        labels: ['妊娠+','不明','不妊','淘汰予定'],
+        datasets: [{ data:[p2,p1,p0,cullN], backgroundColor:['#22c55e','#f59e0b','#ef4444','#94a3b8'], borderWidth:1 }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position:'bottom', labels:{font:{size:10},boxWidth:10} },
+          tooltip: { callbacks: { label:function(c){ var t=cs.length; return c.label+': '+c.raw+'頭'+(t>0?' ('+Math.round(c.raw/t*100)+'%)':''); } } }
+        }
+      }
+    });
+
+    // 産歴別頭数
+    var par=[0,0,0,0,0];
+    for(var i=0;i<cs.length;i++){var p=cs[i].par; if(p>=1&&p<=4)par[p-1]++;else if(p>=5)par[4]++;}
+    mkChart('chart-parity', {
+      type:'bar',
+      data:{
+        labels:['初産','2産','3産','4産','5産以上'],
+        datasets:[{ label:'頭数', data:par, backgroundColor:['#60a5fa','#34d399','#fbbf24','#f87171','#a78bfa'], borderRadius:4 }]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{display:false} },
+        scales:{ y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'#f1f5f9'}}, x:{grid:{display:false}} }
+      }
+    });
+
+    // 搾乳日数別妊娠状況（積み上げ棒グラフ）
+    var examD=new Date(f.examDate);
+    var dimBins=['≤90','≤120','≤150','≤180','≤220','>220'];
+    var dimMax=[90,120,150,180,220,Infinity];
+    var dimP=new Array(6).fill(0),dimU=new Array(6).fill(0),dimO=new Array(6).fill(0);
+    for(var i=0;i<cs.length;i++){
+      var c=cs[i];
+      if(!c.calv||c.cull==='*') continue;
+      var dim=Math.floor((examD-new Date(c.calv))/86400000);
+      var bi=0; for(;bi<5&&dim>dimMax[bi];bi++);
+      if(c.preg===2)dimP[bi]++;
+      else if(c.preg===1)dimU[bi]++;
+      else dimO[bi]++;
+    }
+    mkChart('chart-dim',{
+      type:'bar',
+      data:{
+        labels:dimBins,
+        datasets:[
+          {label:'妊娠+',data:dimP,backgroundColor:'#22c55e',borderRadius:2},
+          {label:'不明',data:dimU,backgroundColor:'#f59e0b',borderRadius:2},
+          {label:'不妊',data:dimO,backgroundColor:'#ef4444',borderRadius:2}
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},
+        scales:{y:{stacked:true,beginAtZero:true,grid:{color:'#f1f5f9'}},x:{stacked:true,grid:{display:false}}}
+      }
+    });
+
+    // 乳質成分棒グラフ (乳脂肪・乳蛋白質・乳糖・無脂固形分・MUN＋体細胞を右軸)
+    var milk=(f.farmData&&f.farmData.milk)||{};
+    var fat=parseFloat(milk.fat)||0, prot=parseFloat(milk.protein)||0;
+    var lact=parseFloat(milk.lactose)||0, snf=parseFloat(milk.snf)||0;
+    var scc=parseFloat(milk.scc)||0, mun=parseFloat(milk.mun)||0;
+    // 左軸: 乳脂肪・乳蛋白質・乳糖・無脂固形分・MUN  右軸: 体細胞
+    var mLabels=['乳脂肪\n(%)','乳蛋白質\n(%)','乳糖\n(%)','無脂固形\n分(%)','MUN','体細胞\n(万/mL)'];
+    var mLeft=[fat,prot,lact,snf,mun,null];
+    var mRight=[null,null,null,null,null,scc];
+    var mRefLeft=[3.8,3.3,4.5,8.5,10,null];
+    var mRefRight=[null,null,null,null,null,20];
+    mkChart('chart-milk',{
+      type:'bar',
+      data:{
+        labels:mLabels,
+        datasets:[
+          {label:'計測値',data:mLeft,backgroundColor:['#60a5fa','#34d399','#fbbf24','#a78bfa','#fb923c',null],borderRadius:4,yAxisID:'y',order:2},
+          {label:'体細胞(万/mL)',data:mRight,backgroundColor:'#f43f5e',borderRadius:4,yAxisID:'y1',order:2},
+          {type:'line',label:'参考値(左)',data:mRefLeft,borderColor:'#94a3b8',backgroundColor:'rgba(0,0,0,0)',pointStyle:'cross',pointRadius:6,pointBorderWidth:2,borderDash:[4,4],borderWidth:1.5,yAxisID:'y',order:1},
+          {type:'line',label:'体細胞目標(万)',data:mRefRight,borderColor:'#fda4af',backgroundColor:'rgba(0,0,0,0)',pointStyle:'cross',pointRadius:6,pointBorderWidth:2,borderDash:[4,4],borderWidth:1.5,yAxisID:'y1',order:1}
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{position:'bottom',labels:{font:{size:9},boxWidth:9}}},
+        scales:{
+          y:{position:'left',beginAtZero:false,min:0,grid:{color:'#f1f5f9'},title:{display:true,text:'%  /  MUN',font:{size:9},color:'#64748b'}},
+          y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:'体細胞(万/mL)',font:{size:9},color:'#f43f5e'}},
+          x:{grid:{display:false}}
+        }
+      }
+    });
+
+    // 淘汰理由別ドーナツ（cullMonthly の過去12ヶ月合計）
+    var cullKeys12=['mastitis','repro','loco','other','production','conformation'];
+    var months12d=getMonths12(new Date(f.examDate));
+    var cm12=f.cullMonthly||{};
+    var cVals=cullKeys12.map(function(k){
+      return months12d.reduce(function(s,ym){ return s+(parseInt((cm12[ym]&&cm12[ym][k])||0)); },0);
+    });
+    var cTot=cVals.reduce(function(a,b){return a+b;},0);
+    mkChart('chart-cull',{
+      type:'doughnut',
+      data:{
+        labels:['乳房炎','繁殖障害','運動器病','その他','産乳量','体型'],
+        datasets:[{data:cVals,backgroundColor:['#ef4444','#f97316','#eab308','#6b7280','#3b82f6','#a855f7'],borderWidth:1}]
+      },
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}},
+          tooltip:{callbacks:{label:function(c){return c.label+': '+c.raw+'頭'+(cTot>0?' ('+Math.round(c.raw/cTot*100)+'%)':'');}}}
+        }
+      }
+    });
+
+    // グラフ表示
+    gel('farm-charts').style.display='block';
+    renderTimeSeriesCharts(f);
+  });
+}
+function renderTimeSeriesCharts(f) {
+  // 履歴スナップショット＋現在データを時系列に並べる
+  var snaps = (f.snapshots || []).slice();
+  var lastDate = snaps.length ? snaps[snaps.length-1].examDate : '';
+  var allPoints = snaps.map(function(s){ return { date: s.examDate, data: s.data }; });
+  if (f.examDate !== lastDate) {
+    allPoints.push({ date: f.examDate, data: { farmData: f.farmData||{}, cows: f.cows, examDate: f.examDate, vwp1: f.vwp1, vwpO: f.vwpO } });
+  }
+
+  // 過去12ヶ月でフィルター
+  var cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - 12);
+  var cutoffStr = cutoff.getFullYear()+'-'+String(cutoff.getMonth()+1).padStart(2,'0')+'-01';
+  allPoints = allPoints.filter(function(p){ return p.date >= cutoffStr && p.date <= f.examDate; });
+
+  if (allPoints.length < 1) { gel('farm-ts-charts').style.display='none'; return; }
+  gel('farm-ts-charts').style.display='block';
+
+  // X軸ラベルを「YYYY年M月」形式に
+  function fmtLbl(d){ var p=d.split('-'); return p[0]+'年'+parseInt(p[1])+'月'; }
+  var labels = allPoints.map(function(p){ return fmtLbl(p.date); });
+
+  // ── 乳質推移（折れ線）
+  function milkVal(p, key) {
+    var m = p.data && p.data.farmData && p.data.farmData.milk;
+    var v = m ? parseFloat(m[key]) : NaN;
+    return isNaN(v) || v === 0 ? null : v;
+  }
+  mkChart('chart-ts-milk', {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label:'乳脂肪(%)',     data:allPoints.map(function(p){return milkVal(p,'fat');}),     borderColor:'#3b82f6', fill:false, tension:.3, pointRadius:4 },
+        { label:'乳蛋白質(%)',   data:allPoints.map(function(p){return milkVal(p,'protein');}), borderColor:'#10b981', fill:false, tension:.3, pointRadius:4 },
+        { label:'乳糖(%)',       data:allPoints.map(function(p){return milkVal(p,'lactose');}), borderColor:'#f59e0b', fill:false, tension:.3, pointRadius:4 },
+        { label:'無脂固形分(%)',  data:allPoints.map(function(p){return milkVal(p,'snf');}),     borderColor:'#8b5cf6', fill:false, tension:.3, pointRadius:4 },
+        { label:'MUN',           data:allPoints.map(function(p){return milkVal(p,'mun');}),     borderColor:'#f97316', fill:false, tension:.3, pointRadius:4 },
+        { label:'体細胞(万/mL)', data:allPoints.map(function(p){return milkVal(p,'scc');}),     borderColor:'#f43f5e', fill:false, tension:.3, pointRadius:4, yAxisID:'y1' }
+      ]
+    },
+    options: {
+      responsive:true, spanGaps:true,
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:10}, boxWidth:10 } } },
+      scales:{
+        y: { position:'left',  grid:{color:'#f1f5f9'}, title:{display:true,text:'% / MUN',font:{size:9}} },
+        y1:{ position:'right', grid:{drawOnChartArea:false}, title:{display:true,text:'体細胞(万/mL)',font:{size:9},color:'#f43f5e'} },
+        x: { grid:{display:false}, ticks:{font:{size:9},maxRotation:45} }
+      }
+    }
+  });
+
+  // ── 繁殖成績推移（折れ線）
+  function reproVals(p) {
+    var d = p.data;
+    if (!d || !d.cows || !d.cows.length) return {};
+    var fakeF = { cows:d.cows, examDate:d.examDate, vwp1:d.vwp1||80, vwpO:d.vwpO||60 };
+    var rs = calcReproStats(fakeF);
+    var jmr = calcFarmJMR(d.cows, fakeF, false);
+    return { jmr:jmr, concRate:rs.concRate, firstConcRate:rs.firstConcRate, ai1Days:rs.ai1Days, concDays:rs.concDays };
+  }
+  var rv = allPoints.map(reproVals);
+  function rpVal(arr, key){ return arr.map(function(r){ var v=r[key]; return (v===null||v===undefined)?null:Math.round(v*10)/10; }); }
+  mkChart('chart-ts-repro', {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label:'JMR（淘汰除外）', data:rpVal(rv,'jmr'),           borderColor:'#6366f1', fill:false, tension:.3, pointRadius:4, yAxisID:'y' },
+        { label:'受胎率(%)',       data:rpVal(rv,'concRate'),      borderColor:'#22c55e', fill:false, tension:.3, pointRadius:4, yAxisID:'y2' },
+        { label:'初回受胎率(%)',   data:rpVal(rv,'firstConcRate'), borderColor:'#10b981', fill:false, tension:.3, pointRadius:4, borderDash:[5,3], yAxisID:'y2' },
+        { label:'受胎日数(日)',    data:rpVal(rv,'concDays'),      borderColor:'#f59e0b', fill:false, tension:.3, pointRadius:4, yAxisID:'y3' },
+        { label:'初回授精日数(日)',data:rpVal(rv,'ai1Days'),       borderColor:'#fb923c', fill:false, tension:.3, pointRadius:4, borderDash:[4,3], yAxisID:'y3' }
+      ]
+    },
+    options: {
+      responsive:true, spanGaps:true,
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:10}, boxWidth:10 } } },
+      scales:{
+        y: { position:'left',  grid:{color:'#f1f5f9'}, title:{display:true,text:'JMR(日)',font:{size:9},color:'#6366f1'}, beginAtZero:true },
+        y2:{ position:'right', grid:{drawOnChartArea:false}, title:{display:true,text:'受胎率(%)',font:{size:9},color:'#22c55e'}, min:0, max:100 },
+        y3:{ position:'right', grid:{drawOnChartArea:false}, title:{display:true,text:'日数',font:{size:9},color:'#f59e0b'}, beginAtZero:true, ticks:{display:false} },
+        x: { grid:{display:false}, ticks:{font:{size:9},maxRotation:45} }
+      }
+    }
+  });
+
+  // ── 淘汰理由別推移（積み上げ棒＋明細テーブル）cullMonthly を使用
+  var cullKeys   = ['mastitis','repro','loco','other','production','conformation'];
+  var cullLabels = ['乳房炎','繁殖障害','運動器病','その他','産乳量','体型'];
+  var cullColors = ['#ef4444','#f97316','#eab308','#6b7280','#3b82f6','#a855f7'];
+  var months12   = getMonths12(new Date(f.examDate));
+  var cm         = f.cullMonthly || {};
+  var cullChartLabels = months12.map(function(ym){ return parseInt(ym.split('-')[1])+'月'; });
+
+  mkChart('chart-ts-cull', {
+    type: 'bar',
+    data: {
+      labels: cullChartLabels,
+      datasets: cullKeys.map(function(key, i){
+        return {
+          label: cullLabels[i],
+          data: months12.map(function(ym){ return (cm[ym]&&cm[ym][key]) ? (parseInt(cm[ym][key])||0) : 0; }),
+          backgroundColor: cullColors[i], borderRadius: 2
+        };
+      })
+    },
+    options: {
+      responsive:true,
+      plugins:{
+        legend:{ position:'bottom', labels:{ font:{size:10}, boxWidth:10 } },
+        tooltip:{
+          callbacks:{
+            footer: function(items){
+              var sum = items.reduce(function(a,c){ return a+(c.raw||0); },0);
+              return '合計: '+sum+'頭';
+            }
+          }
+        }
+      },
+      scales:{
+        y:{ stacked:true, beginAtZero:true, grid:{color:'#f1f5f9'}, ticks:{stepSize:1}, title:{display:true,text:'頭数',font:{size:9}} },
+        x:{ stacked:true, grid:{display:false}, ticks:{font:{size:9},maxRotation:45} }
+      }
+    }
+  });
+
+  // 淘汰明細テーブル（理由×月別頭数）
+  var hasCullData = months12.some(function(ym){
+    return cm[ym] && cullKeys.some(function(k){ return parseInt(cm[ym][k])>0; });
+  });
+  var tblEl = gel('farm-ts-cull-table');
+  if (!tblEl) return;
+  if (!hasCullData) { tblEl.innerHTML=''; return; }
+
+  // 列合計（月計）と総合計
+  var colTotals = months12.map(function(){ return 0; });
+  var grandTotal = 0;
+
+  // thead
+  var thCells = '<th style="text-align:left;padding:4px 8px;font-size:.72rem;white-space:nowrap;background:#f8fafc">淘汰理由</th>';
+  months12.forEach(function(ym){
+    var m = parseInt(ym.split('-')[1]);
+    thCells += '<th style="padding:4px 5px;font-size:.72rem;text-align:center;background:#f8fafc">'+m+'月</th>';
+  });
+  thCells += '<th style="padding:4px 6px;font-size:.72rem;text-align:center;background:#f8fafc;font-weight:700">合計</th>';
+
+  // 理由ごとの行
+  var tbodyRows = '';
+  cullKeys.forEach(function(key, ki){
+    var rowTotal = 0;
+    var cells = '';
+    months12.forEach(function(ym, mii){
+      var v = (cm[ym]&&cm[ym][key]) ? (parseInt(cm[ym][key])||0) : 0;
+      rowTotal += v;
+      colTotals[mii] += v;
+      cells += '<td style="text-align:center;padding:3px 5px;font-size:.75rem">'
+        +(v>0?'<strong style="color:'+cullColors[ki]+'">'+v+'</strong>':'')+'</td>';
+    });
+    grandTotal += rowTotal;
+    tbodyRows += '<tr style="border-top:1px solid #f1f5f9">'
+      +'<td style="padding:3px 8px;font-size:.75rem;white-space:nowrap;color:'+cullColors[ki]+'"><strong>'+cullLabels[ki]+'</strong></td>'
+      +cells
+      +'<td style="text-align:center;padding:3px 6px;font-size:.75rem;font-weight:700">'+(rowTotal>0?rowTotal:'')+'</td>'
+      +'</tr>';
+  });
+
+  // 月計行
+  var monthTotalCells = colTotals.map(function(v){
+    return '<td style="text-align:center;padding:3px 5px;font-size:.75rem;font-weight:700;background:#f1f5f9">'+(v>0?v:'')+'</td>';
+  }).join('');
+  var monthTotalRow = '<tr style="border-top:2px solid #cbd5e1">'
+    +'<td style="padding:3px 8px;font-size:.75rem;font-weight:700;white-space:nowrap;background:#f1f5f9">月計</td>'
+    +monthTotalCells
+    +'<td style="text-align:center;padding:3px 6px;font-size:.75rem;font-weight:700;background:#f1f5f9">'+grandTotal+'</td>'
+    +'</tr>';
+
+  tblEl.innerHTML = '<table style="width:100%;border-collapse:collapse;margin-top:4px">'
+    +'<thead><tr>'+thCells+'</tr></thead>'
+    +'<tbody>'+tbodyRows+monthTotalRow+'</tbody>'
+    +'</table>';
+}
+// ── 月別淘汰 ──────────────────────────────────────────
+function getMonths12(refDate) {
+  var months = [];
+  var now = refDate || new Date();
+  // 当年度開始年（4月始まり）：1〜3月は前年度
+  var fy = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  for (var i = 0; i < 12; i++) {
+    var d = new Date(fy, 3 + i, 1); // 3 = April (0-indexed)
+    months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+  }
+  return months;
+}
+function renderCullMonthlyGrid() {
+  if (!curId) return;
+  var f = farms[curId];
+  var cm = f.cullMonthly || {};
+  var ks  = ['mastitis','repro','loco','other','production','conformation'];
+  var lbs = ['乳房炎','繁殖障害','運動器病','その他','産乳量','体型'];
+  var cls = ['#ef4444','#f97316','#eab308','#6b7280','#3b82f6','#a855f7'];
+  var months = getMonths12(new Date(f.examDate));
+  var th = 'padding:3px 5px;font-size:.7rem;text-align:center;background:#f8fafc;border:1px solid #e2e8f0;white-space:nowrap';
+  var td = 'padding:2px 3px;border:1px solid #e2e8f0;text-align:center';
+  var inp = 'width:34px;font-size:.7rem;text-align:center;border:1px solid #cbd5e1;border-radius:3px;padding:1px 2px';
+  var html = '<table style="border-collapse:collapse">';
+  // header
+  html += '<tr><th style="'+th+';text-align:left;min-width:56px">淘汰理由</th>';
+  months.forEach(function(ym){ html += '<th style="'+th+'">'+parseInt(ym.split('-')[1])+'月</th>'; });
+  html += '<th style="'+th+'">計</th></tr>';
+  // reason rows
+  var colTotals = months.map(function(){ return 0; });
+  var grand = 0;
+  ks.forEach(function(key,ki){
+    var rowTotal = 0;
+    html += '<tr><td style="'+td+';font-weight:700;color:'+cls[ki]+';text-align:left">'+lbs[ki]+'</td>';
+    months.forEach(function(ym,mi){
+      var v = (cm[ym]&&cm[ym][key]) ? (parseInt(cm[ym][key])||0) : 0;
+      rowTotal += v; colTotals[mi] += v;
+      html += '<td style="'+td+'"><input type="number" id="cm-'+key+'-'+ym.replace(/-/g,'')+'" value="'+(v||'')+'" min="0" style="'+inp+'" oninput="updCullTotals()"></td>';
+    });
+    grand += rowTotal;
+    html += '<td style="'+td+';font-weight:700" id="cmr-'+key+'">'+(rowTotal||'')+'</td></tr>';
+  });
+  // month total row
+  html += '<tr><td style="'+td+';font-weight:700;background:#f1f5f9;text-align:left">月計</td>';
+  months.forEach(function(ym,mi){
+    html += '<td style="'+td+';font-weight:700;background:#f1f5f9" id="cmc-'+ym.replace(/-/g,'')+'">'+(colTotals[mi]||'')+'</td>';
+  });
+  html += '<td style="'+td+';font-weight:700;background:#f1f5f9" id="cmg">'+(grand||'')+'</td></tr></table>';
+  gel('cull-monthly-grid').innerHTML = html;
+}
+function updCullTotals() {
+  var ks = ['mastitis','repro','loco','other','production','conformation'];
+  var months = getMonths12(curId && farms[curId] ? new Date(farms[curId].examDate) : null);
+  var colTotals = {}; months.forEach(function(ym){ colTotals[ym]=0; });
+  var grand = 0;
+  ks.forEach(function(key){
+    var rowTotal = 0;
+    months.forEach(function(ym){
+      var el = gel('cm-'+key+'-'+ym.replace(/-/g,''));
+      var v = el ? (parseInt(el.value)||0) : 0;
+      rowTotal += v; colTotals[ym] += v;
+    });
+    var re = gel('cmr-'+key); if(re) re.textContent = rowTotal||'';
+    grand += rowTotal;
+  });
+  months.forEach(function(ym){
+    var ce = gel('cmc-'+ym.replace(/-/g,'')); if(ce) ce.textContent = colTotals[ym]||'';
+  });
+  var ge = gel('cmg'); if(ge) ge.textContent = grand||'';
+}
+function saveCullMonthly() {
+  if (!curId) return;
+  var f = farms[curId];
+  if (!f.cullMonthly) f.cullMonthly = {};
+  var ks = ['mastitis','repro','loco','other','production','conformation'];
+  var months = getMonths12(new Date(f.examDate));
+  months.forEach(function(ym){
+    var mo = {}; var has = false;
+    ks.forEach(function(key){
+      var el = gel('cm-'+key+'-'+ym.replace(/-/g,''));
+      var v = el ? (parseInt(el.value)||0) : 0;
+      if(v>0) has=true;
+      mo[key] = v;
+    });
+    if(has) f.cullMonthly[ym]=mo; else delete f.cullMonthly[ym];
+  });
+  saveSt();
+  renderFarmCharts();
+  toast2('✅ 月別淘汰データを保存しました');
+}
+// ────────────────────────────────────────────────────
+function renderFarmData() {
+  if(!curId) return;
+  var f=farms[curId];
+  if(!f.farmData) f.farmData={};
+  var fd=f.farmData, milk=fd.milk||{};
+  // 乳質フォーム
+  gel('fd-sample-date').value=milk.sampleDate||'';
+  gel('fd-milk-cows').value=milk.milkCows||'';
+  gel('fd-total-milk').value=milk.totalMilk||'';
+  gel('fd-avg-milk').value=milk.avgMilk||'';
+  gel('fd-fat').value=milk.fat||'';
+  gel('fd-protein').value=milk.protein||'';
+  gel('fd-lactose').value=milk.lactose||'';
+  gel('fd-snf').value=milk.snf||'';
+  gel('fd-scc').value=milk.scc||'';
+  gel('fd-mun').value=milk.mun||'';
+  // 月別淘汰グリッド
+  gel('fd-cull-auto').textContent=(f.cows||[]).filter(function(c){return c.cull==='*';}).length;
+  renderCullMonthlyGrid();
+  // 繁殖成績グリッド
+  var rs=calcReproStats(f);
+  var jmrAll=calcFarmJMR(f.cows,f,true), jmrNC=calcFarmJMR(f.cows,f,false);
+  function card(label,val,fmt,target,judge){
+    var vs=val===null||val===undefined?'—':fmt(val);
+    var col='var(--text)',bg='#f8fafc';
+    if(val!==null&&val!==undefined&&judge){
+      var j=judge(val);
+      if(j==='g'){col='var(--g)';bg='#f0fdf4';}
+      else if(j==='o'){col='var(--o)';bg='#fff7ed';}
+      else if(j==='r'){col='var(--r)';bg='#fef2f2';}
+    }
+    return '<div style="background:'+bg+';border:1px solid var(--bd);border-radius:8px;padding:10px 12px">'
+      +'<div style="font-size:.71rem;color:var(--sub);margin-bottom:3px">'+label+'</div>'
+      +'<div style="font-size:1.05rem;font-weight:700;color:'+col+'">'+vs+'</div>'
+      +(target?'<div style="font-size:.67rem;color:var(--sub);margin-top:2px">推奨: '+target+'</div>':'')
+      +'</div>';
+  }
+  function fmtN1(v){return v.toFixed(1);}
+  function fmtN2(v){return v.toFixed(2);}
+  function fmtD(v){return Math.round(v)+'日';}
+  function fmtP(v){return v.toFixed(1)+'%';}
+  var html='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-bottom:10px">';
+  html+=card('JMR（全頭）',jmrAll,function(v){return fmtN1(v)+'日';},'20日以下',function(v){return v<=20?'g':v<=30?'o':'r';});
+  html+=card('JMR（淘汰除外）',jmrNC,function(v){return fmtN1(v)+'日';},'20日以下',function(v){return v<=20?'g':v<=30?'o':'r';});
+  html+=card('受胎日数',rs.concDays,function(v){return fmtD(v);},'90日以内',function(v){return v<=90?'g':v<=150?'o':'r';});
+  html+=card('受胎までの授精回数',rs.aiNAvg,function(v){return fmtN2(v)+'回';},'2.0回以内',function(v){return v<=2?'g':v<=3?'o':'r';});
+  html+=card('初回授精日数',rs.ai1Days,function(v){return fmtD(v);},'75日以内',function(v){return v<=80?'g':v<=100?'o':'r';});
+  html+=card('初回受胎率',rs.firstConcRate,function(v){return fmtP(v);},'60%以上',function(v){return v>=60?'g':v>=50?'o':'r';});
+  html+=card('受胎率',rs.concRate,function(v){return fmtP(v);},'50%以上',function(v){return v>=50?'g':v>=40?'o':'r';});
+  html+=card('90日以上未授精',rs.over90,function(v){return v+'頭';},'0頭',function(v){return v===0?'g':v<=3?'o':'r';});
+  html+=card('150日以上不受胎',rs.over150,function(v){return v+'頭';},'0頭',function(v){return v===0?'g':v<=5?'o':'r';});
+  html+=card('平均産次',rs.avgPar,function(v){return fmtN2(v)+'産';},'2.5〜2.8',function(v){return(v>=2.5&&v<=2.8)?'g':(v>=2.3&&v<=3.0)?'o':'r';});
+  html+=card('妊娠頭数',rs.pregN,function(v){return v+'頭';},null,null);
+  html+=card('登録頭数',rs.n,function(v){return v+'頭';},null,null);
+  html+='</div>';
+  // 乳質カード表示
+  if(milk.fat||milk.protein||milk.scc){
+    html+='<div style="margin-bottom:8px;font-size:.78rem;font-weight:700;color:#0369a1">🥛 乳質</div>';
+    html+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:10px">';
+    function mcard(label,val,unit,target,judge){
+      var v=parseFloat(val);
+      var vs=val&&!isNaN(v)?v+unit:'—';
+      var col='var(--text)',bg='#f0f9ff';
+      if(val&&!isNaN(v)&&judge){var j=judge(v);if(j==='g'){col='var(--g)';bg='#f0fdf4';}else if(j==='o'){col='var(--o)';bg='#fff7ed';}else if(j==='r'){col='var(--r)';bg='#fef2f2';}}
+      return '<div style="background:'+bg+';border:1px solid #bae6fd;border-radius:8px;padding:8px 10px">'
+        +'<div style="font-size:.71rem;color:var(--sub);margin-bottom:3px">'+label+'</div>'
+        +'<div style="font-size:1rem;font-weight:700;color:'+col+'">'+vs+'</div>'
+        +(target?'<div style="font-size:.67rem;color:var(--sub)">推奨: '+target+'</div>':'')
+        +'</div>';
+    }
+    if(milk.sampleDate) html+='<div style="grid-column:1/-1;font-size:.72rem;color:var(--sub)">採取日: '+milk.sampleDate+'　搾乳頭数: '+(milk.milkCows||'—')+'頭　総乳量: '+(milk.totalMilk||'—')+'kg　平均: '+(milk.avgMilk||'—')+'kg</div>';
+    html+=mcard('乳脂肪',milk.fat,'%','3.5〜4.0%',function(v){return(v>=3.5&&v<=4.5)?'g':(v<3.0||v>5.0)?'r':'o';});
+    html+=mcard('乳蛋白質',milk.protein,'%','3.2〜3.5%',function(v){return(v>=3.0&&v<=3.8)?'g':(v<2.8||v>4.0)?'r':'o';});
+    html+=mcard('乳糖',milk.lactose,'%',null,null);
+    html+=mcard('無脂固形分',milk.snf,'%','≥8.5%',function(v){return v>=8.5?'g':v>=8.0?'o':'r';});
+    html+=mcard('体細胞',milk.scc,'万/mL','20万以下',function(v){return v<=20?'g':v<=50?'o':'r';});
+    html+=mcard('MUN',milk.mun,'','8〜12',function(v){return(v>=8&&v<=12)?'g':(v<6||v>16)?'r':'o';});
+    html+='</div>';
+  }
+  gel('farm-repro-grid').innerHTML=html;
+  renderCharts(f);
+}
+function saveFarmData() {
+  if(!curId) return;
+  var f=farms[curId];
+  if(!f.farmData) f.farmData={};
+  f.farmData.milk={
+    sampleDate:gv('fd-sample-date'), milkCows:gv('fd-milk-cows'),
+    totalMilk:gv('fd-total-milk'), avgMilk:gv('fd-avg-milk'),
+    fat:gv('fd-fat'), protein:gv('fd-protein'), lactose:gv('fd-lactose'),
+    snf:gv('fd-snf'), scc:gv('fd-scc'), mun:gv('fd-mun')
+  };
+  saveSt(); renderFarmData();
+  toast2('✅ 乳質データを保存しました');
+}
+
+// ── Excel インポート ──
+function loadSheetJS(cb) {
+  if (window.XLSX) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  s.onload = function() { cb(); };
+  s.onerror = function() {
+    gel('xl-loading').style.display = 'none';
+    gel('xl-fname').textContent = '⚠️ ライブラリの読み込みに失敗しました（インターネット接続を確認してください）';
+  };
+  document.head.appendChild(s);
+}
+function handleExcelFile(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var nm = file.name;
+  var ext = nm.split('.').pop().toLowerCase();
+  if (ext !== 'xls' && ext !== 'xlsx') {
+    toast2('⚠️ .xls または .xlsx ファイルを選択してください');
+    input.value = '';
+    return;
+  }
+  gel('xl-fname').textContent = nm;
+  gel('xl-loading').textContent = '⏳ ライブラリを読み込み中... （初回のみ時間がかかります）';
+  gel('xl-loading').style.display = '';
+  loadSheetJS(function() {
+    gel('xl-loading').textContent = '⏳ Excelを解析中...';
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try { parseExcelAndImport(e.target.result, nm); }
+      catch(err) { toast2('⚠️ 読み込みエラー: ' + err.message); }
+      gel('xl-loading').style.display = 'none';
+      input.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+function fmtExcelDate(v) {
+  if (!v && v !== 0) return '';
+  function localISO(d) {
+    // toISOString()はUTC基準のため日本（UTC+9）では1日ずれる。ローカル時刻で変換する
+    var y = d.getFullYear();
+    var m = ('0' + (d.getMonth() + 1)).slice(-2);
+    var day = ('0' + d.getDate()).slice(-2);
+    return y + '-' + m + '-' + day;
+  }
+  if (v instanceof Date && !isNaN(v.getTime())) return localISO(v);
+  if (typeof v === 'number' && v > 1) {
+    // Excelシリアル値 → UTC日付（1900年うるう年バグ補正済み）
+    var d = new Date(Math.round((v - 25569) * 86400000));
+    var y = d.getUTCFullYear();
+    var m = ('0' + (d.getUTCMonth() + 1)).slice(-2);
+    var day = ('0' + d.getUTCDate()).slice(-2);
+    return y + '-' + m + '-' + day;
+  }
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+  return '';
+}
+function parseExcelAndImport(buffer, fname) {
+  var wb = XLSX.read(new Uint8Array(buffer), {type:'array', cellDates:true});
+  var sh = wb.Sheets[wb.SheetNames[0]];
+  var rows = XLSX.utils.sheet_to_json(sh, {header:1, defval:'', raw:true});
+  // 推移シート（2枚目）から月別淘汰データを読む
+  var sh2 = wb.SheetNames[1] ? wb.Sheets[wb.SheetNames[1]] : null;
+  var rows2 = sh2 ? XLSX.utils.sheet_to_json(sh2, {header:1, defval:'', raw:true}) : [];
+
+  // メタ情報
+  var r1 = rows[1] || [], r2 = rows[2] || [], r3 = rows[3] || [];
+  var examDate = fmtExcelDate(r2[2]) || todayStr();
+  var farmName = r3[6] ? String(r3[6]).trim() : fname.replace(/\.[^.]+$/, '');
+  var tantou   = r3[15] ? String(r3[15]).trim() : '';
+  var vwp1 = parseInt(r1[15]) || 80;
+  var vwpO = parseInt(r1[16]) || 60;
+
+  // 牛データ（行インデックス6以降）
+  var cows = [];
+  for (var r = 6; r < rows.length; r++) {
+    var row = rows[r];
+    var code = row[1] !== '' ? String(row[1]).trim() : '';
+    if (!code) continue;
+    var calv = fmtExcelDate(row[6]);
+    if (!calv) continue;
+    var par = parseInt(row[3]) || 2;
+    if (par < 1) par = 1; if (par > 5) par = 5;
+    var preg = row[10] !== '' ? (parseInt(row[10]) || 0) : 0;
+    if (preg < 0 || preg > 2) preg = 0;
+    var col0raw = row[0] !== '' ? String(row[0]).trim() : '';
+    var col0isNum = col0raw !== '' && /^\d+(\.\d+)?$/.test(col0raw);
+    cows.push({
+      cowcode: col0isNum ? col0raw.replace(/\.0+$/, '') : '',
+      code: code,
+      idno: row[2] !== '' ? String(row[2]).trim() : '',
+      par:  par,
+      calv: calv,
+      ai1:  fmtExcelDate(row[7]),
+      aiL:  fmtExcelDate(row[8]),
+      aiN:  row[9] !== '' ? (parseInt(row[9]) || 0) : 0,
+      preg: preg,
+      cull: row[5] === '*' ? '*' : '',
+      bcs:  row[17] !== '' ? String(row[17]).trim() : '',
+      memo: col0isNum ? '' : col0raw
+    });
+  }
+  if (!cows.length) { toast2('⚠️ 牛データが見つかりませんでした'); return; }
+
+  // 乳質データ（行32〜41、列35）
+  function rv(r,c){return rows[r]&&rows[r][c]!==''?rows[r][c]:'';}
+
+  var farmData = {
+    milk: {
+      milkCows:   rv(32,35)!==''?String(parseInt(rv(32,35))||''):'',
+      totalMilk:  rv(33,35)!==''?String(parseInt(rv(33,35))||''):'',
+      avgMilk:    rv(34,35)!==''?String(parseFloat(rv(34,35)).toFixed(1)):'',
+      sampleDate: rv(35,35)?fmtExcelDate(rv(35,35)):'',
+      fat:        rv(36,35)!==''?String(parseFloat(rv(36,35)).toFixed(2)):'',
+      protein:    rv(37,35)!==''?String(parseFloat(rv(37,35)).toFixed(2)):'',
+      lactose:    rv(38,35)!==''?String(parseFloat(rv(38,35)).toFixed(2)):'',
+      snf:        rv(39,35)!==''?String(parseFloat(rv(39,35)).toFixed(2)):'',
+      scc:        rv(40,35)!==''?String(parseFloat(rv(40,35)).toFixed(1)):'',
+      mun:        rv(41,35)!==''?String(parseFloat(rv(41,35)).toFixed(1)):''
+    }
+  };
+
+  // 淘汰状況（月別）を推移シートから読み込む
+  // 推移シート: 行: 乳房炎=21, 繁殖障害=22, 運動器病=23, その他=24, 産乳量=26, 体型=27 (XLSX.js 0-indexed)
+  //             列: 4月=2, 5月=3, 6月=4, 7月=5, 8月=6, 9月=7, 10月=8, 11月=9, 12月=10, 1月=11, 2月=12, 3月=13
+  function rv2(r,c){return rows2[r]&&rows2[r][c]!==''?rows2[r][c]:'';}
+  var _exDt = new Date(examDate);
+  var _fy = _exDt.getMonth() >= 3 ? _exDt.getFullYear() : _exDt.getFullYear() - 1;
+  var _monthCols = [
+    [_fy,    4,  2], [_fy,    5,  3], [_fy,    6,  4], [_fy,    7,  5],
+    [_fy,    8,  6], [_fy,    9,  7], [_fy,   10,  8], [_fy,   11,  9],
+    [_fy,   12, 10], [_fy+1,  1, 11], [_fy+1,  2, 12], [_fy+1,  3, 13]
+  ];
+  var importedCullMonthly = {};
+  _monthCols.forEach(function(mc) {
+    var ym = mc[0]+'-'+String(mc[1]).padStart(2,'0');
+    var mo = {
+      mastitis:     parseInt(rv2(21, mc[2]))||0,
+      repro:        parseInt(rv2(22, mc[2]))||0,
+      loco:         parseInt(rv2(23, mc[2]))||0,
+      other:        parseInt(rv2(24, mc[2]))||0,
+      production:   parseInt(rv2(26, mc[2]))||0,
+      conformation: parseInt(rv2(27, mc[2]))||0
+    };
+    if (Object.keys(mo).some(function(k){ return mo[k]>0; })) importedCullMonthly[ym] = mo;
+  });
+
+  // JMR推移（年次）: 推移シートの「YYYY年」行 → {"YYYY年":[1月..12月]}。列1=年ラベル, 列2..13=1〜12月
+  var importedTrend = {};
+  for (var tr = 0; tr < rows2.length; tr++) {
+    var ylabel = rows2[tr] && rows2[tr][1] != null ? String(rows2[tr][1]).trim() : '';
+    if (!/^\d{4}年$/.test(ylabel)) continue;
+    var months = [];
+    for (var mc = 0; mc < 12; mc++) {
+      var cell = rows2[tr][2 + mc];
+      var num = (cell === '' || cell == null) ? null : parseFloat(cell);
+      months.push(Number.isFinite(num) ? num : null);
+    }
+    if (months.some(function(v){ return v !== null; })) importedTrend[ylabel] = months;
+  }
+
+  var msg = '「' + farmName + '」\n検診日: ' + examDate + '\n' + cows.length + '頭のデータを読み込みます。\n\n現在のデータは履歴に保存されます。';
+  showConfirm('📊 Excelインポート確認', msg, '読み込む', function() {
+    if (!curId) {
+      var id = uid();
+      farms[id] = {name:farmName, tantou:tantou, examDate:examDate, vwp1:vwp1, vwpO:vwpO, cows:cows, trend:importedTrend, farmData:farmData, cullMonthly:importedCullMonthly};
+      saveSt(); renderSB(); selectFarm(id);
+    } else {
+      if (farms[curId].cows.length > 0) saveSnapshot();
+      var f = farms[curId];
+      f.name = farmName; f.tantou = tantou;
+      f.examDate = examDate; f.vwp1 = vwp1; f.vwpO = vwpO;
+      f.cows = cows; f.farmData = farmData;
+      // Excelの年次JMR推移を取り込む（Excelが持つぶんは上書き。既存の他年は残す）
+      if (!f.trend) f.trend = {};
+      for (var yl in importedTrend) f.trend[yl] = importedTrend[yl];
+      // 当年度の月別淘汰データをExcel値で上書き
+      if (!f.cullMonthly) f.cullMonthly = {};
+      _monthCols.forEach(function(mc) {
+        var ym = mc[0]+'-'+String(mc[1]).padStart(2,'0');
+        if (importedCullMonthly[ym]) f.cullMonthly[ym] = importedCullMonthly[ym];
+        else delete f.cullMonthly[ym];
+      });
+      gel('exam').value = examDate; gel('vwph').value = vwp1; gel('vwpc').value = vwpO;
+      gel('fi-owner').textContent = farmName;
+      gel('fi-tantou').textContent = tantou || '—';
+      recalc(); renderSB();
+    }
+    switchTab('list');
+    toast2('✅ ' + cows.length + '頭・乳質データを読み込みました（' + examDate + '）');
+  });
+}
+
+// ── STORAGE ──
+var SCHEMA_V = 9;
+function saveSt(){
+  try{ localStorage.setItem('jmr_v9', JSON.stringify(farms)); return true; }
+  catch(e){
+    var quota = e && (e.name==='QuotaExceededError' || e.code===22 || e.code===1014);
+    toast2(quota ? '⚠️ 保存容量が不足しています。バックアップして古い農家を整理してください'
+                 : '⚠️ 保存に失敗しました（プライベートブラウズ中かも）');
+    console.error('[saveSt]', e);
+    return false;
+  }
+}
+function loadSt(){ try{var s=localStorage.getItem('jmr_v9');if(s)farms=JSON.parse(s);}catch(e){farms={};console.error('[loadSt]',e);} }
+// ── バックアップ（エクスポート / インポート）──
+function exportAllData(){
+  try{
+    var payload = { app:'jmr-breeding', v:SCHEMA_V, exportedAt:new Date().toISOString(), farms:farms };
+    var blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'jmr_backup_'+todayStr()+'.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    try{ localStorage.setItem('jmr_last_export', todayStr()); }catch(e){}
+    hideBackupBanner();
+    toast2('📤 バックアップを書き出しました');
+  }catch(e){ toast2('⚠️ エクスポートに失敗しました'); console.error('[export]', e); }
+}
+function handleImportData(input){
+  var file = input.files[0]; if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var obj = JSON.parse(e.target.result);
+      var imported = (obj && obj.farms) ? obj.farms : obj;   // 生 farms オブジェクトも許容
+      if(!imported || typeof imported!=='object' || Array.isArray(imported)) throw new Error('形式が不正です');
+      if(obj && obj.v && obj.v > SCHEMA_V){ toast2('⚠️ より新しいバージョンのバックアップです。アプリを更新してください'); input.value=''; return; }
+      var cnt = Object.keys(imported).length;
+      showConfirm('📥 バックアップ復元', cnt+'農家を復元します。現在の全データが置き換わります。よろしいですか？', '復元する', function(){
+        farms = imported; curId = null;
+        if(!saveSt()){ toast2('⚠️ 復元データの保存に失敗しました'); return; }
+        renderSB();
+        var ids = Object.keys(farms);
+        if(ids.length) selectFarm(ids[0]); else showNF();
+        toast2('✅ '+cnt+'農家を復元しました');
+      });
+    }catch(err){ toast2('⚠️ 復元エラー: '+err.message); console.error('[import]', err); }
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+function showBackupBanner(lastDate){
+  var b = gel('backupbanner'); if(!b) return;
+  b.innerHTML = '⚠️ '+(lastDate ? '前回バックアップから14日以上経過しています（'+lastDate+'）' : 'まだ一度もバックアップしていません')
+    + '。データはこの端末にしか保存されていません。'
+    + '<button onclick="exportAllData()" style="margin-left:10px;background:#fff;color:#b45309;border:none;border-radius:5px;padding:3px 10px;font-size:.72rem;font-weight:700;cursor:pointer">📤 今すぐバックアップ</button>'
+    + '<button onclick="hideBackupBanner()" style="margin-left:6px;background:rgba(255,255,255,.25);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:.72rem;cursor:pointer">閉じる</button>';
+  b.style.display = 'block';
+}
+function hideBackupBanner(){ var b=gel('backupbanner'); if(b) b.style.display='none'; }
+function checkBackupReminder(){
+  var hasData = Object.keys(farms).some(function(id){ return farms[id].cows && farms[id].cows.length; });
+  if(!hasData) return;
+  var last=''; try{ last=localStorage.getItem('jmr_last_export')||''; }catch(e){}
+  var stale = true;
+  if(last) stale = (toDayNum(todayStr()) - toDayNum(last)) >= 14;
+  if(stale) showBackupBanner(last);
+}
+// ── UTILS ──
+function todayStr(){ return new Date().toISOString().split('T')[0]; }
+function toDayNum(iso){ return Math.floor(Date.parse(iso+'T12:00:00Z')/86400000); }
+// 'YYYY-MM-DD' に正規化（不正・HTML混入は '' に落とす）。CSV等の入力境界で使う
+function normDate(s){
+  s = String(s==null?'':s).trim();
+  if(!s) return '';
+  var m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  if(!m) return '';
+  var y=+m[1], mo=+m[2], d=+m[3];
+  if(mo<1||mo>12||d<1||d>31) return '';
+  return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2);
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function gel(id){ return document.getElementById(id); }
+function gv(id){ return (gel(id).value||'').trim(); }
+function qs(sel){ return document.querySelector(sel); }
+function qsa(sel){ return document.querySelectorAll(sel); }
+function toast2(msg){ var t=gel('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2600); }
+function showUndoToast(msg){
+  var t=gel('undo-toast'); gel('undo-msg').textContent=msg; t.classList.add('show');
+  if(_undoTimer)clearTimeout(_undoTimer);
+  _undoTimer=setTimeout(function(){t.classList.remove('show');_delCow=null;},6000);
+}
+
+// ── TEST（?test=1 で実行。localStorage/farms には触れない純粋関数テスト）──
+function runTests(){
+  var P=0, F=0;
+  function eq(a,b,m){ if(a===b){P++;} else {F++; console.error('FAIL:', m, {got:a, exp:b});} }
+  // normDate: 入力境界のサニタイズ
+  eq(normDate('2026-01-02'), '2026-01-02', 'ISOはそのまま');
+  eq(normDate('2026/1/2'),  '2026-01-02', 'スラッシュ+ゼロ埋め');
+  eq(normDate(' 2026-1-2 '),'2026-01-02', '前後空白除去');
+  eq(normDate('<img src=x onerror=1>'), '', 'HTML混入は拒否');
+  eq(normDate('2026-13-01'), '', '不正な月は拒否');
+  eq(normDate('2026-01-40'), '', '不正な日は拒否');
+  eq(normDate(''), '', '空は空');
+  // penaltyDays: JMRペナルティの唯一の実装
+  var ex = new Date('2026-05-01');
+  var openExp = Math.max(0, Math.floor((ex-new Date('2025-01-01'))/86400000) - 60);
+  eq(penaltyDays({par:2, calv:'2025-01-01', preg:0, aiL:''}, ex, 80, 60), openExp, '不妊: DIM-VWP');
+  eq(penaltyDays({par:2, calv:'2025-01-01', preg:2, aiL:'2026-01-01'}, ex, 80, 60), 0, '妊娠は常に0');
+  eq(penaltyDays({par:1, calv:'2026-04-01', preg:0, aiL:''}, ex, 80, 60), 0, 'VWP未経過は0(初産VWP80)');
+  eq(penaltyDays({par:2, calv:'2025-06-01', preg:1, aiL:'2026-04-25'}, ex,80,60),
+     Math.max(0, Math.floor((ex-new Date('2025-06-01'))/86400000)-60 - Math.floor((ex-new Date('2026-04-25'))/86400000)),
+     '授精済み不明は最終AIから減算');
+  // toDayNum: UTC正午基準
+  eq(toDayNum('2026-05-02')-toDayNum('2026-05-01'), 1, '1日差');
+  console.log(P+' passed, '+F+' failed');
+  document.title = F ? ('❌ '+F+' FAILED') : ('✅ '+P+' passed');
+}
+if (new URLSearchParams(location.search).has('test')) runTests();
+</script>
+</body>
+</html>
